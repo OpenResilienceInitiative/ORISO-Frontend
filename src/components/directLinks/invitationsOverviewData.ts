@@ -31,7 +31,8 @@ export const isDirectInvitation = (link: DirectLink): boolean =>
 /** FE#2926: the links the calendar lists as "Links ohne Termin". */
 export const linksWithoutAppointment = (
 	links: readonly DirectLink[]
-): DirectLink[] => links.filter((link) => !link.appointment);
+): DirectLink[] =>
+	links.filter((link) => !link.appointment && !link.appointmentCancelled);
 
 export const invitationRow = (link: DirectLink): UpcomingInvitation | null =>
 	link.appointment
@@ -95,6 +96,6 @@ export const overviewSections = (
 		expired: expired
 			.map(invitationRow)
 			.filter((row): row is UpcomingInvitation => row !== null),
-		links: links.filter((link) => !link.appointment)
+		links: linksWithoutAppointment(links)
 	};
 };

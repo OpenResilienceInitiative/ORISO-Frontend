@@ -23,7 +23,6 @@ const ProfileFilledStub = () => React.createElement('div');
 vi.mock('../../globalState', () => ({
 	AUTHORITIES: {
 		ASKER_DEFAULT: 'ASKER_DEFAULT',
-		ANONYMOUS_DEFAULT: 'ANONYMOUS_DEFAULT',
 		CONSULTANT_DEFAULT: 'CONSULTANT_DEFAULT'
 	},
 	hasUserAuthority: vi.fn(() => false)
@@ -239,14 +238,6 @@ describe('RouterConfigUser navigation', () => {
 			expect(
 				timelineRoute().condition({
 					grantedAuthorities: ['ASKER_DEFAULT']
-				})
-			).toBe(false);
-		});
-
-		it('is not registered for an anonymous live-chat guest', () => {
-			expect(
-				timelineRoute().condition({
-					grantedAuthorities: ['ANONYMOUS_DEFAULT']
 				})
 			).toBe(false);
 		});

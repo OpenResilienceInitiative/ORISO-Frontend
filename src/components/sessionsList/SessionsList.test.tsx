@@ -121,8 +121,9 @@ vi.mock('../../api/apiGetDeletedAskerSessions', () => ({
 }));
 vi.mock('./archiveDeletedAsker', () => ({ archiveDeletedAsker: vi.fn() }));
 vi.mock('../../hooks/useUnreadVersion', () => ({ useUnreadVersion: () => 0 }));
+const liveChatState = vi.hoisted(() => ({ available: true }));
 vi.mock('../../utils/liveChatToggle', () => ({
-	useLiveChatAvailable: () => [true]
+	useLiveChatAvailable: () => [liveChatState.available]
 }));
 vi.mock('../../services/matrixLiveEventBridge', () => ({
 	matrixLiveEventBridge: {
@@ -167,13 +168,14 @@ vi.mock('./SessionsListToolbar', () => ({
 		displayFilter
 	}: {
 		showSupervisionChip: boolean;
-		onChipToggle: (chip: 'supervision') => void;
+		onChipToggle: (chip: 'supervision' | 'nearby') => void;
 		activeChip: string | null;
 		onSearchChange: (query: string) => void;
 		displayFilter?: { label: string; onOpen: () => void };
 	}) => (
 		<>
 			<output data-testid="active-chip">{activeChip ?? 'all'}</output>
+			<button onClick={() => onChipToggle('nearby')}>mail-filter</button>
 			<input
 				aria-label="case-search"
 				onChange={(event) => onSearchChange(event.target.value)}
@@ -816,8 +818,9 @@ describe('Supervision filter over fetched pages (#1306)', () => {
 		supervisionPin.on = true;
 		try {
 			const total = SESSION_COUNT + 1;
-			// The first page holds only deleted people: the list drops them,
-			// so no row asks for the next page except the supervision scan.
+			// The first page holds only people the counsellor does not
+			// supervise, so no row asks for the next page except the
+			// supervision scan.
 			const deletedOnly = page(0).map((raw) => ({
 				...raw,
 				user: { ...raw.user, deleted: true }
@@ -947,9 +950,21 @@ describe('SessionsList first enquiry order', () => {
 	});
 
 	it('keeps the newest Mail enquiry first', async () => {
-		render(<ListTree rows={rows} type={SESSION_LIST_TYPES.ENQUIRY} />);
+		render(
+			<ListTree
+				rows={rows}
+				type={SESSION_LIST_TYPES.ENQUIRY}
+				initialPath="/sessions/consultant/sessionPreview?chip=nearby"
+			/>
+		);
 
 		expect(await renderedRowIds()).toEqual(['42', '41']);
+	});
+
+	it('starts with the guest who waits longest when every kind shows', async () => {
+		render(<ListTree rows={rows} type={SESSION_LIST_TYPES.ENQUIRY} />);
+
+		expect((await renderedRowIds())[0]).toBe('2');
 	});
 });
 
@@ -2651,8 +2666,72 @@ describe('SessionsList enquiry pagination', () => {
 	});
 });
 
+describe('the filter Anfragen opens with', () => {
+	const requests = () => (
+		<ListTree consultant type={SESSION_LIST_TYPES.ENQUIRY} />
+	);
+	const activeChip = () => screen.getByTestId('active-chip').textContent;
+	afterEach(() => {
+		cleanup();
+		liveChatState.available = true;
+	});
+
+	it('is Mail while the counsellor takes no live chats', async () => {
+		liveChatState.available = false;
+		render(requests());
+		await screen.findByTestId('active-chip');
+		expect(activeChip()).toBe('nearby');
+	});
+
+	it('is none while she is available, so a waiting live chat guest shows', async () => {
+		render(requests());
+		await waitFor(() => expect(activeChip()).toBe('all'));
+	});
+
+	it('is none again after she opened a conversation and came back', async () => {
+		const view = render(requests());
+		view.rerender(<ListTree consultant />);
+		view.rerender(requests());
+		await waitFor(() => expect(activeChip()).toBe('all'));
+	});
+
+	it('follows the availability the server reports after the page opened', async () => {
+		liveChatState.available = false;
+		const view = render(requests());
+		await waitFor(() => expect(activeChip()).toBe('nearby'));
+		liveChatState.available = true;
+		view.rerender(requests());
+		await waitFor(() => expect(activeChip()).toBe('all'));
+	});
+
+	it('leaves the choice of the counsellor alone', async () => {
+		const view = render(requests());
+		await waitFor(() => expect(activeChip()).toBe('all'));
+		fireEvent.click(screen.getByRole('button', { name: 'mail-filter' }));
+		await waitFor(() => expect(activeChip()).toBe('nearby'));
+		liveChatState.available = false;
+		view.rerender(requests());
+		liveChatState.available = true;
+		view.rerender(requests());
+		expect(activeChip()).toBe('nearby');
+	});
+
+	it('does not switch Mail back on after she cleared it', async () => {
+		liveChatState.available = false;
+		const view = render(requests());
+		await waitFor(() => expect(activeChip()).toBe('nearby'));
+		fireEvent.click(screen.getByRole('button', { name: 'mail-filter' }));
+		await waitFor(() => expect(activeChip()).toBe('all'));
+		view.rerender(requests());
+		expect(activeChip()).toBe('all');
+	});
+});
+
 describe('"Meine Gespräche" favourite filter (#2558 E3)', () => {
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		liveChatState.available = true;
+	});
 
 	it('opens with the saved favourite when the URL names no chip', async () => {
 		render(
@@ -2699,6 +2778,7 @@ describe('"Meine Gespräche" favourite filter (#2558 E3)', () => {
 	});
 
 	it('drops the favourite when switching to Anfragen (review on #2631)', async () => {
+		liveChatState.available = false;
 		const view = render(
 			<ListTree consultant uiPreferences={{ listFilter: 'unread' }} />
 		);

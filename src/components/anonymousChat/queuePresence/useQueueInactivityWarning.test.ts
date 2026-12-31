@@ -470,6 +470,18 @@ describe('the counsellor takes the guest', () => {
 		expect(document.title).toBe('Beratung');
 	});
 
+	it('gives the title back when the chat ends before the guest looks', () => {
+		const view = renderHook(
+			({ accepted }) => useQueueReadyAnnouncement(accepted),
+			{ initialProps: { accepted: false } }
+		);
+		setHidden(true);
+		view.rerender({ accepted: true });
+		expect(document.title).toBe('liveChat.queue.readyTitle');
+		view.rerender({ accepted: false });
+		expect(document.title).toBe('Beratung');
+	});
+
 	it('still announces it when the guest switched the reminders off', () => {
 		const view = renderHook(
 			({ accepted }) => useQueueReadyAnnouncement(accepted),

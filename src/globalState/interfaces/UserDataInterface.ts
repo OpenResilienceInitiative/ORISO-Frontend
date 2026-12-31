@@ -1,3 +1,4 @@
+import type { SessionItemInterface } from './SessionsDataInterface';
 import type {
 	AgencyFeaturePolicies,
 	ConversationFeatureKey
@@ -88,6 +89,14 @@ export interface UserDataInterface {
 	 * offered then.
 	 */
 	temporaryAccountKeepAllowed?: boolean;
+	/**
+	 * The advice seeker's own conversations, as far as needed to tell which
+	 * kind they are (see `isLiveChatGuest`). Counsellors do not get this field.
+	 */
+	sessions?: {
+		conversationType?: SessionItemInterface['conversationType'];
+		registrationType?: string | null;
+	}[];
 	userId: string;
 	userName: string;
 	userRoles: string[];
@@ -109,6 +118,10 @@ export interface AgencyDataInterface {
 	id: number;
 	name: string;
 	offline: boolean;
+	/** ORISO-Frontend#3068: blocked for new counselling, own legal texts missing. */
+	legalTextsMissing?: boolean;
+	/** Topics of the centre blocked for the same reason. */
+	legallyBlockedTopicIds?: number[];
 	postcode: string;
 	street?: string;
 	houseNumber?: string;

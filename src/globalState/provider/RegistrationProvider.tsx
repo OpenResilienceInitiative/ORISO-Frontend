@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AgencyDataInterface, TopicsDataInterface } from '../interfaces';
 import { ConsultingTypeInterface } from '../interfaces/ConsultingTypeInterface';
 import { UrlParamsContext } from './UrlParamsProvider';
+import { isCentreLegallyBlocked } from '../../utils/centreLegalBlock';
 import { LocaleContext } from '../context/LocaleContext';
 import { getUrlParameter } from '../../utils/getUrlParameter';
 import { apiGetTopicById } from '../../api/apiGetTopicId';
@@ -268,6 +269,16 @@ export function RegistrationProvider({ children }: PropsWithChildren<{}>) {
 									registrationData.agencyConsultingType
 							}
 						: agency;
+				// #3068: a stored pick blocked since then is chosen anew.
+				if (
+					isCentreLegallyBlocked(
+						registrationData.agency,
+						registrationData.mainTopic?.id
+					)
+				) {
+					delete registrationData.agency;
+					delete registrationData.agencyId;
+				}
 			}
 			if (registrationData.topicId) {
 				registrationData.topic = await lookUp(

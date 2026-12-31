@@ -3,15 +3,11 @@ export type ChatRecoveryPolicy =
 	| { mode: 'RECOVERY_KEY' }
 	| { mode: 'LOGIN_PASSWORD'; revision: number };
 /** Only the immutable authenticated account snapshot is authoritative. */
-export const getChatRecoveryPolicy = (
-	account: {
-		chatRecoveryMode?: string | null;
-		chatRecoveryPolicyRevision?: number | null;
-	},
-	anonymous = false
-): ChatRecoveryPolicy => {
+export const getChatRecoveryPolicy = (account: {
+	chatRecoveryMode?: string | null;
+	chatRecoveryPolicyRevision?: number | null;
+}): ChatRecoveryPolicy => {
 	if (
-		anonymous ||
 		account.chatRecoveryMode == null ||
 		account.chatRecoveryMode === 'RECOVERY_KEY'
 	)

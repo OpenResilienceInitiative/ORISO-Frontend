@@ -3,6 +3,7 @@ import { apiGetPublicTenantById } from '../../../api/apiGetTenantTheming';
 import type { TenantDataInterface } from '../../../globalState/interfaces';
 import { useTenant } from '../../../globalState/provider/TenantProvider';
 import { isAskerDisplayNameTypingAllowed } from '../../../utils/askerAccountPolicy';
+import { LiveChatEndedDialog } from '../../session/LiveChatEndedDialog';
 import * as React from 'react';
 import {
 	useCallback,
@@ -46,6 +47,7 @@ import { performLeaveQueueDelete } from '../../pseudonym/leaveQueueDelete';
 import { toRegistrationUsername } from '../../registration/accountData/registrationUsername';
 import {
 	askerIdentityInSet,
+	namingSetOf,
 	askerPictureToStore,
 	keepAskerPicture,
 	newAskerIdentity
@@ -107,6 +109,9 @@ const CLOSED_CONFIRMATION_MS = 1000;
    contract). An outage that persists this many samples opens the door as it
    was before the pre-check; the waiting room's poll takes over from there. */
 const UNKNOWN_FALLBACK_FAILURES = 3;
+
+const isEndedStatus = (status: string | undefined): boolean =>
+	status === 'DONE' || status === 'IN_ARCHIVE';
 /* Per sample. A server that accepts and never answers would otherwise hold
    each one for fetchData's 30 s default, and the fallback above by minutes. */
 const AVAILABILITY_SAMPLE_TIMEOUT_MS = 5000;
@@ -296,17 +301,33 @@ const LiveChatEntryRoomContent = ({
 	const [rolledNames, setNames] = useState<GuestName[]>(() =>
 		rollGuestNames(locale)
 	);
-	/* The tenant may resolve after the names were rolled: the User-IDs stay,
-	   the pictures follow its set. */
+	/* The tenant may resolve after the names were rolled: the pictures follow
+	   its set, and under geometry or persons so does the User-ID (colour +
+	   shape or colour + given name, ORISO-Admin#1527). Such a name is never
+	   taken back: sign-in
+	   drops the tenant for a moment, and the card must keep showing the
+	   name the guest chose. */
 	const avatarSet = activeAskerAvatarSet();
-	const names = useMemo(
+	/* The cards as they were when the guest pressed join: the tenant may
+	   resolve while the join waits, and the login, the saved name and the
+	   card must stay the one the guest chose. */
+	const [joiningNames, setJoiningNames] = useState<GuestName[] | null>(null);
+	const mappedNames = useMemo(
 		() =>
-			rolledNames.map((name) => ({
-				...name,
-				identity: askerIdentityInSet(name.identity, avatarSet)
-			})),
-		[rolledNames, avatarSet]
+			rolledNames.map((name) => {
+				const identity = askerIdentityInSet(
+					name.identity,
+					avatarSet,
+					locale
+				);
+				if (identity === name.identity) return name;
+				return namingSetOf(identity) === namingSetOf(name.identity)
+					? { ...name, identity }
+					: { identity, userId: toRegistrationUsername(identity) };
+			}),
+		[rolledNames, avatarSet, locale]
 	);
+	const names = joiningNames ?? mappedNames;
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [customDisplayName, setCustomDisplayName] = useState<string | null>(
 		null
@@ -322,6 +343,15 @@ const LiveChatEntryRoomContent = ({
 	const [consecutiveUnavailablePolls, setConsecutiveUnavailablePolls] =
 		useState(0);
 	const [accepted, setAccepted] = useState(false);
+	const [ended, setEnded] = useState(false);
+	/* The same for a start that is on its way when the chat ends (#3108). */
+	const hasEnded = useRef(false);
+	const showEnded = useCallback(() => {
+		hasEnded.current = true;
+		setEnded(true);
+	}, []);
+	/* A guest who leaves by themselves is signed out; no ended dialog. */
+	const leaving = useRef(false);
 	const [department, setDepartment] = useState<{
 		agencyId: number;
 		topicId: number;
@@ -335,6 +365,17 @@ const LiveChatEntryRoomContent = ({
 	   second name. */
 	const redeemedLogin = useRef<GuestName | null>(null);
 	const [redeemedLoginKnown, setRedeemedLoginKnown] = useState(false);
+	/* Names rolled before the tenant resolved to geometry or persons were
+	   renamed to colour + shape or colour + given name above; keep those, so a later fallback cannot bring the
+	   animal names back. Adjusted while rendering, not in an effect, and
+	   never once a login was redeemed. */
+	if (
+		avatarSet !== 'animals' &&
+		!redeemedLoginKnown &&
+		joiningNames === null &&
+		rolledNames.some((name) => namingSetOf(name.identity) !== avatarSet)
+	)
+		setNames(names);
 	const cancelled = useRef(false);
 	useEffect(
 		() => () => {
@@ -459,6 +500,7 @@ const LiveChatEntryRoomContent = ({
 				: (chosen?.userId ?? '')
 		).trim();
 		if (!chosen || !alias || alias.length > 255) return;
+		setJoiningNames(names);
 		setBusy(true);
 		setContinueFailed(false);
 		try {
@@ -509,6 +551,7 @@ const LiveChatEntryRoomContent = ({
 				redeemedLogin.current = chosen;
 				setRedeemedLoginKnown(true);
 				setNames([chosen]);
+				setJoiningNames([chosen]);
 				setSelectedIndex(0);
 				setSessionId(id);
 				/* Door samples describe the door, not this session: from here
@@ -544,6 +587,7 @@ const LiveChatEntryRoomContent = ({
 			   was created, so offer fresh names and let the guest pick again. */
 			if (isTakenGuestName(error)) {
 				if (!cancelled.current) {
+					setJoiningNames(null);
 					setNames(rollGuestNames(locale, [chosen.userId]));
 					setSelectedIndex(0);
 					setContinueFailed(true);
@@ -555,7 +599,11 @@ const LiveChatEntryRoomContent = ({
 			console.error('live chat entry: could not store the name', error);
 			if (!cancelled.current) setContinueFailed(true);
 		} finally {
-			if (!cancelled.current) setBusy(false);
+			if (!cancelled.current) {
+				setBusy(false);
+				/* After the redeem only the login is offered, as it is. */
+				if (redeemedLogin.current === null) setJoiningNames(null);
+			}
 		}
 	}, [
 		busy,
@@ -623,13 +671,13 @@ const LiveChatEntryRoomContent = ({
 	}, [stage, available, availabilityUnknown]);
 
 	const queueInactivity = useQueueInactivityWarning(
-		stage === 'waiting' && !accepted && sessionId !== null
+		stage === 'waiting' && !accepted && !ended && sessionId !== null
 	);
-	useQueueReadyAnnouncement(accepted);
+	useQueueReadyAnnouncement(accepted && !ended);
 
 	/* B: the queue, every 4 s — same endpoint and cadence the session used. */
 	useEffect(() => {
-		if (stage !== 'waiting' || accepted || sessionId === null)
+		if (stage !== 'waiting' || accepted || ended || sessionId === null)
 			return undefined;
 		let stop = false;
 		/* One poll in flight: overlapping answers could land out of order and
@@ -670,6 +718,8 @@ const LiveChatEntryRoomContent = ({
 						setDepartment((prev) => prev ?? { agencyId, topicId });
 					}
 					if (d?.status === 'IN_PROGRESS') setAccepted(true);
+					if (isEndedStatus(d?.status) && !leaving.current)
+						showEnded();
 				})
 				.catch((error: Error) => {
 					// The access is deleted: the place ran out meanwhile.
@@ -691,7 +741,37 @@ const LiveChatEntryRoomContent = ({
 			stop = true;
 			stopPolling();
 		};
-	}, [stage, accepted, sessionId]);
+	}, [stage, accepted, ended, sessionId, showEnded]);
+
+	/* #3108: accepted, but not started yet. The counsellor may end the chat
+	   meanwhile; the room must not go on saying that they are waiting. Also
+	   while the page is hidden: the guest's sign-in ends with the chat. A
+	   failed poll says nothing and is ignored. */
+	useEffect(() => {
+		if (!accepted || ended || sessionId === null) return undefined;
+		let stop = false;
+		const pollOnce = createSingleFlightPoll();
+		const timer = window.setInterval(
+			() =>
+				pollOnce((signal) =>
+					apiGetAnonymousEnquiryDetails(sessionId, signal)
+						.then((d) => {
+							if (
+								!stop &&
+								!leaving.current &&
+								isEndedStatus(d?.status)
+							)
+								showEnded();
+						})
+						.catch(() => undefined)
+				),
+			POLL_MS
+		);
+		return () => {
+			stop = true;
+			window.clearInterval(timer);
+		};
+	}, [accepted, ended, sessionId, showEnded]);
 
 	/* Fetch as soon as the coordinate is known. A transient failure shows the
 	   non-blocking warning immediately and keeps retrying, so published wording
@@ -738,6 +818,9 @@ const LiveChatEntryRoomContent = ({
 				termsAndConditionsConfirmation: true,
 				preferredLanguage: normalizePreferredLanguage(locale)
 			});
+			/* Ended meanwhile: the ended dialog is up, and going on to the
+			   chat would take it away again. */
+			if (hasEnded.current) return false;
 			/* Pin the agreement to the exact wording that was on screen
 			   (ADR-022 decision 2). The account-level flag above records only
 			   *that* somebody agreed; without this pointer a Träger publishing
@@ -757,6 +840,7 @@ const LiveChatEntryRoomContent = ({
 					/* keep going — the account-level confirmation carries it */
 				}
 			}
+			if (hasEnded.current) return false;
 			mark('inquiry-consent');
 			mark('waiting-dismissed');
 			redirectToInviteSession(sessionId);
@@ -779,8 +863,10 @@ const LiveChatEntryRoomContent = ({
 		if (sessionId === null) return;
 		setBusy(true);
 		setLeaveFailed(false);
+		leaving.current = true;
 		await performLeaveQueueDelete(sessionId, {
 			onFailure: () => {
+				leaving.current = false;
 				if (!cancelled.current) {
 					setLeaveFailed(true);
 					setBusy(false);
@@ -806,32 +892,37 @@ const LiveChatEntryRoomContent = ({
 		!closedDismissed &&
 		(sessionId === null
 			? stage !== 'waiting' && !busy
-			: stage === 'waiting' && !accepted);
+			: stage === 'waiting' && !accepted && !ended);
 	/* "Ich warte" with a session dismisses the closed page, but the room that is
 	   left must not pretend a counsellor is about to answer (#1270). Driven by
 	   the same confirmed signal as `closed`, so it clears itself the moment the
 	   poll sees somebody live again. */
 	const waitingNobodyLive =
 		nobodyLive && stage === 'waiting' && sessionId !== null && !accepted;
-	const statusLine = closed
-		? tr('status.closed', 'Gerade geschlossen')
-		: stage === 'checking'
-			? closedDismissed
-				? tr('status.waitingForLive', 'Wir warten, bis jemand live ist')
-				: tr('status.checking', 'Wer ist gerade live?')
-			: stage === 'access'
-				? tr('status.access', 'Ihr Zugang für dieses Gespräch')
-				: accepted
+	const statusLine = ended
+		? t('liveChat.ended.title')
+		: closed
+			? tr('status.closed', 'Gerade geschlossen')
+			: stage === 'checking'
+				? closedDismissed
 					? tr(
-							'status.accepted',
-							'Eine Beraterin hat Ihr Gespräch angenommen'
+							'status.waitingForLive',
+							'Wir warten, bis jemand live ist'
 						)
-					: waitingNobodyLive
-						? tr('status.nobodyLive', 'Gerade ist niemand live')
-						: tr(
-								'status.waiting',
-								'Warteraum — freie Beraterin wird gesucht'
-							);
+					: tr('status.checking', 'Wer ist gerade live?')
+				: stage === 'access'
+					? tr('status.access', 'Ihr Zugang für dieses Gespräch')
+					: accepted
+						? tr(
+								'status.accepted',
+								'Eine Beraterin hat Ihr Gespräch angenommen'
+							)
+						: waitingNobodyLive
+							? tr('status.nobodyLive', 'Gerade ist niemand live')
+							: tr(
+									'status.waiting',
+									'Warteraum — freie Beraterin wird gesucht'
+								);
 
 	return (
 		<EntryRoomShell
@@ -898,7 +989,8 @@ const LiveChatEntryRoomContent = ({
 						}}
 					/>
 				)}
-				{stage === 'waiting' && !closed && (
+				{/* Ended: nothing left to agree to or to leave (#3108). */}
+				{stage === 'waiting' && !closed && !ended && (
 					<LiveChatWaitingRoom
 						ahead={ahead}
 						nobodyLive={waitingNobodyLive}
@@ -922,6 +1014,7 @@ const LiveChatEntryRoomContent = ({
 			</EntryRoomView>
 			{/* Back here after being too long inactive in the queue. */}
 			<QueueExpiredNotice />
+			{ended && <LiveChatEndedDialog endedBy={null} />}
 			<QueueIdleNotice
 				notice={queueInactivity.notice}
 				minutesLeft={queueInactivity.minutesLeft}

@@ -26,6 +26,7 @@ const assignIfPresent = (configKey, ...envKeys) => {
 	}
 };
 
+assignIfPresent('REACT_APP_SESSION_MODE', 'APP_SESSION_MODE');
 assignIfPresent('REACT_APP_API_URL', 'REACT_APP_API_URL', 'VITE_API_URL');
 assignIfPresent('VITE_API_URL', 'VITE_API_URL', 'REACT_APP_API_URL');
 assignIfPresent('REACT_APP_USER_SERVICE_ORIGIN', 'REACT_APP_USER_SERVICE_ORIGIN');

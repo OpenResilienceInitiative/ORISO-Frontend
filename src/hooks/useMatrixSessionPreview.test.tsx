@@ -11,6 +11,7 @@ vi.mock('../services/chatTransportService', () => ({
 	chatTransportService: {
 		getMatrixRoomMessages: vi.fn(),
 		onMatrixTimeline: vi.fn(),
+		onMatrixRedaction: vi.fn(),
 		onMatrixInitialSync: vi.fn()
 	}
 }));
@@ -22,6 +23,9 @@ describe('useMatrixSessionPreview', () => {
 			[]
 		);
 		vi.mocked(chatTransportService.onMatrixTimeline).mockReturnValue(
+			vi.fn()
+		);
+		vi.mocked(chatTransportService.onMatrixRedaction).mockReturnValue(
 			vi.fn()
 		);
 		vi.mocked(chatTransportService.onMatrixInitialSync).mockReturnValue(
@@ -127,6 +131,34 @@ describe('useMatrixSessionPreview', () => {
 		act(() => timelineListener?.(left, unstoredRoom, false));
 
 		expect(result.current).toEqual(unstoredRoom.timeline);
+	});
+
+	// #3041: an own deletion brings no further timeline event, so the card
+	// kept showing the deleted text until something else happened in the room.
+	it('reads the room again when a message is deleted', () => {
+		const detach = vi.fn();
+		let onDeleted: (() => void) | undefined;
+		vi.mocked(chatTransportService.onMatrixRedaction).mockImplementation(
+			(_roomId, listener) => {
+				onDeleted = listener;
+				return detach;
+			}
+		);
+		const afterDeletion = [{ id: 'after-deletion' }] as never[];
+		vi.mocked(chatTransportService.getMatrixRoomMessages)
+			.mockReturnValueOnce([])
+			.mockReturnValue(afterDeletion);
+
+		const { result, unmount } = renderHook(() =>
+			useMatrixSessionEvents('!room:example.org', true)
+		);
+		expect(result.current).toEqual([]);
+
+		act(() => onDeleted?.());
+
+		expect(result.current).toBe(afterDeletion);
+		unmount();
+		expect(detach).toHaveBeenCalledTimes(1);
 	});
 
 	it('reads the room again once the first sync is done', () => {

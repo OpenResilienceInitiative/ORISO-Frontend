@@ -1,12 +1,7 @@
 import * as React from 'react';
-import { useMemo, useRef, useSyncExternalStore } from 'react';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { useRef } from 'react';
 import Lottie, { LottieRefCurrentProps } from 'lottie-react';
-import {
-	readCssColor,
-	recolorLottieAccent
-} from '../emptyState/lottieColorUtils';
-import { THEME_APPLIED_EVENT } from '../../utils/theme/themeEvents';
+import { useThemedLottie } from '../animatedIllustration/useThemedLottie';
 import scanAnimation from '../../resources/animations/aiImageCheck/scan.json';
 import './aiImageScanAnimation.styles.scss';
 
@@ -16,11 +11,6 @@ const DEFAULT_ACCENT = '#a5000a';
 const DEFAULT_BASE = '#1a1c1e';
 /** Mid-sweep: the beam crosses the middle, the still frame still reads as "looking". */
 const STILL_FRAME = 22;
-
-const subscribeToPalette = (refresh: () => void) => {
-	window.addEventListener(THEME_APPLIED_EVENT, refresh);
-	return () => window.removeEventListener(THEME_APPLIED_EVENT, refresh);
-};
 
 /**
  * The AI image check looking a picture over: viewfinder corners on the whole
@@ -33,18 +23,14 @@ const subscribeToPalette = (refresh: () => void) => {
  * the theme recolours, so the file can be redrawn in any Lottie editor.
  */
 export const AiImageScanAnimation = () => {
-	const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+	const { animationData, reduceMotion } = useThemedLottie({
+		accentColorVar: ACCENT_VAR,
+		animationData: scanAnimation,
+		baseColorVar: BASE_VAR,
+		fallbackAccentColor: DEFAULT_ACCENT,
+		fallbackBaseColor: DEFAULT_BASE
+	});
 	const lottieRef = useRef<LottieRefCurrentProps | null>(null);
-	const [accent, base] = useSyncExternalStore(
-		subscribeToPalette,
-		() =>
-			`${readCssColor(ACCENT_VAR, DEFAULT_ACCENT)} ${readCssColor(BASE_VAR, DEFAULT_BASE)}`,
-		() => `${DEFAULT_ACCENT} ${DEFAULT_BASE}`
-	).split(' ');
-	const animationData = useMemo(
-		() => recolorLottieAccent(scanAnimation, accent, base),
-		[accent, base]
-	);
 
 	return (
 		<div

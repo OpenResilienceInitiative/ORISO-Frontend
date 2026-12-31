@@ -2,6 +2,7 @@ import { useConversationFeatureSettings } from '../../hooks/useConversationFeatu
 import { useMediaAiScan } from '../../hooks/useMediaAiScan';
 import { useSenderAiConsent } from '../../hooks/useSenderAiConsent';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
+import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
 import {
 	isDeletedGuest,
@@ -362,6 +363,8 @@ export interface MessageItem {
 	isNotice?: boolean;
 	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
 	forwarded?: ForwardOrigin | null;
+	/** The text cannot be read yet: still being opened, or without a key. */
+	isLocked?: boolean;
 	/**
 	 * #2976: Matrix id of the message a forwarded copy was made from; `null`
 	 * when the copy does not say, not set when this is no copy.
@@ -846,9 +849,14 @@ export const MessageItemComponent = ({
 		handleDecryptionSuccess
 	]);
 
+	// Text that needs no decryption is shown in the update that brings it. The
+	// state above follows one render later, and the row would grow after the
+	// chat has already scrolled to its end.
+	const messageBody = isE2eeEnabled ? decryptedMessage : message;
+
 	const parsedMessage = useMemo(
-		() => parseMessagePrefixes(decryptedMessage),
-		[decryptedMessage]
+		() => parseMessagePrefixes(messageBody),
+		[messageBody]
 	);
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
@@ -1316,7 +1324,7 @@ export const MessageItemComponent = ({
 			);
 			return sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions);
 		}
-		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
+		// `parsedMessage` is itself memoized on `messageBody`, so this one
 		// dependency already tracks every change to the decrypted body.
 	}, [parsedMessage.cleanedMessage, translate]);
 
@@ -1341,8 +1349,8 @@ export const MessageItemComponent = ({
 	   rather than fall through to the generic system-notification chrome, which
 	   would show a raw JSON blob. */
 	const isErstantwortEvent = useMemo(
-		() => isErstantwortMessage(decryptedMessage),
-		[decryptedMessage]
+		() => isErstantwortMessage(messageBody),
+		[messageBody]
 	);
 	const erstantwortModality = useMemo(
 		() => notificationConversationType(activeSession),
@@ -1595,8 +1603,7 @@ export const MessageItemComponent = ({
 	 * it is known and genuinely empty. Only the first must never be dressed up
 	 * as a finished message.
 	 */
-	const isBodyResolved =
-		decryptedMessage !== null && decryptedMessage !== undefined;
+	const isBodyResolved = messageBody !== null && messageBody !== undefined;
 
 	const getMessageDate = () => {
 		// Defence in depth (N-2): a message without a date must never send
@@ -2123,18 +2130,13 @@ export const MessageItemComponent = ({
 	/**
 	 * Who counts as an advice seeker reading this thread (#1486).
 	 *
-	 * `ASKER_DEFAULT` alone missed the anonymous Live Chat guest, who is
-	 * granted `ANONYMOUS_DEFAULT` instead — so the asker-facing name
-	 * resolution never ran for them and the bubble fell through to the
-	 * counsellor's legal name from the consultant list. This is the same test
-	 * `SessionHeaderComponent` already applies, so the bubble and the chat
-	 * header now agree on who is reading.
+	 * A Live Chat guest holds the same `user` role as every advice seeker
+	 * (#3081). Missing them here once showed the counsellor's legal name in
+	 * the bubble. `SessionHeaderComponent` applies the same test.
 	 */
 	const isAskerViewer =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	const resolvedIncomingAvatarChoice = activeSession?.isGroup
 		? memberAvatarChoice(userId, avatarMembers)
 		: activeSession
@@ -2487,10 +2489,10 @@ export const MessageItemComponent = ({
 			case isE2EEActivatedMessage:
 				return <E2EEActivatedMessage />;
 			case isReassignmentMessage:
-				// `decryptedMessage` is the plaintext in E2EE and plain rooms alike.
+				// `messageBody` is the plaintext in E2EE and plain rooms alike.
 				return (
 					<HistoricalReassignMessage
-						message={decryptedMessage || ''}
+						message={messageBody || ''}
 						// Includes anonymous guests: no legal-name lookup (#1486).
 						isAsker={isAskerViewer}
 						isMySession={isMySession}
@@ -2687,18 +2689,16 @@ export const MessageItemComponent = ({
 										{...visibleCaseHandoverInternalDetails}
 									>
 										{isAcceptedNoticeForAsker ? (
-											<CaseHandoverInformationalBody
-												mode="OPT_IN"
-												conversationType={
-													erstantwortModality
-												}
+											<AcceptanceAccessNotice
 												key={`${activeSession.item.id}:${tenant?.id}:${userData?.userId}`}
-												description={
-													acceptedDescription
-												}
 												sessionId={
 													activeSession.item.id
 												}
+												counsellor={
+													activeSession.consultant
+												}
+												agency={activeSession.agency}
+												topic={activeSession.item.topic}
 												readOnly={blocksLeavingActions}
 												onSetupNotifications={
 													!blocksLeavingActions &&
@@ -2768,20 +2768,15 @@ export const MessageItemComponent = ({
 											// Timeline: never offered in a preview (#1824).
 											!readOnly &&
 											!blocksLeavingActions &&
-											(hasUserAuthority(
+											hasUserAuthority(
 												AUTHORITIES.ASKER_DEFAULT,
 												userData
-											) ||
-												hasUserAuthority(
-													AUTHORITIES.ANONYMOUS_DEFAULT,
-													userData
-												))
+											)
 										}
 										// FE#2251: a live-chat person converts the account first.
 										// Decided by the conversation, as SessionItemComponent does:
 										// a guest from a live chat link is a plain user
-										// (ASKER_DEFAULT), never ANONYMOUS_DEFAULT. An account that
-										// is already converted skips the form on the convert page.
+										// (ASKER_DEFAULT). An account that is already converted skips the form on the convert page.
 										viewerIsAnonymous={isLiveChatModality}
 										messageId={_id}
 									/>
@@ -3531,7 +3526,7 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<ErstantwortMessage
 					readOnly={blocksLeavingActions}
-					rawMessage={decryptedMessage}
+					rawMessage={messageBody}
 					messageId={_id}
 					conversationType={erstantwortModality}
 					sessionId={activeSession?.item?.id}

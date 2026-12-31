@@ -112,7 +112,6 @@ export const useConsultantRegistrationData = ({
 			)
 			// Filter agencies by selected topic
 			.filter((a) => !topicId || a.topicIds?.includes(topicId))
-			// Filter agencies by preselected agency
 			.filter((a) => !preselectedAgency || preselectedAgency.id === a.id);
 		setAgencies(possibleAgencies);
 		setConsultingTypes(

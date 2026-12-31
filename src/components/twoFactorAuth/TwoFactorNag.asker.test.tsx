@@ -94,7 +94,6 @@ type OverlayProps = {
 };
 
 const ASKER = 'AUTHORIZATION_USER_DEFAULT';
-const ANONYMOUS = 'AUTHORIZATION_ANONYMOUS_DEFAULT';
 const WRITTEN_ENQUIRY = { sessions: [{ session: { id: 42, status: 1 } }] };
 
 const asker = (overrides: Record<string, unknown> = {}) =>
@@ -252,8 +251,8 @@ describe('TwoFactorNag for advice seekers (ADR-047)', () => {
 
 	it.each([
 		[
-			'an anonymous live-chat guest',
-			asker({ grantedAuthorities: [ASKER, ANONYMOUS] })
+			'a live-chat guest',
+			asker({ sessions: [{ conversationType: 'LIVE_CHAT' }] })
 		],
 		['a temporary account', asker({ temporaryAccount: true })],
 		[

@@ -6,7 +6,10 @@ import {
 	it,
 	vi
 } from 'vite-plus/test';
-import { MatrixBootstrapThrottledError } from './matrixBootstrapRetry';
+import {
+	ChatLoginFailedError,
+	MatrixBootstrapThrottledError
+} from './matrixBootstrapRetry';
 import {
 	MatrixBootstrapStalledError,
 	type MatrixBootstrapStart,
@@ -147,6 +150,31 @@ describe('superviseMatrixBootstrap (#2868)', () => {
 		await expect(bootstrap.settled).rejects.toBe(error);
 		await vi.runAllTimersAsync();
 		expect(start).toHaveBeenCalledTimes(1);
+	});
+
+	it('opens the app and tries a failed device login once more by itself', async () => {
+		const start = vi
+			.fn<MatrixBootstrapStart>()
+			.mockRejectedValueOnce(new ChatLoginFailedError('TIMEOUT'))
+			.mockResolvedValueOnce();
+		const bootstrap = superviseMatrixBootstrap(start, scope());
+		await bootstrap.waited;
+		expect(start).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(5_000);
+		await bootstrap.settled;
+		expect(start).toHaveBeenCalledTimes(2);
+	});
+
+	it('gives up when the second device login fails too', async () => {
+		const error = new ChatLoginFailedError('TIMEOUT');
+		const start = vi.fn<MatrixBootstrapStart>().mockRejectedValue(error);
+		const failed = expect(
+			superviseMatrixBootstrap(start, scope()).settled
+		).rejects.toBe(error);
+		await vi.runAllTimersAsync();
+		await failed;
+		expect(start).toHaveBeenCalledTimes(2);
 	});
 
 	it('still waits for the advertised time when the device login is throttled', async () => {

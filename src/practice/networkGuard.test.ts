@@ -59,6 +59,31 @@ describe('NetworkGuard (default-deny for every non-GET request)', () => {
 	});
 
 	describe('fetch', () => {
+		it('only permits a same-origin protected renewal with an empty body on the configured path', async () => {
+			const root = window.location.origin + '/app-session/';
+			guard = createNetworkGuard({
+				...baseOptions(),
+				sessionResumeEnabled: true
+			});
+			guard.install();
+			await globalThis.fetch(root + 'resume', {
+				method: 'POST',
+				body: '{}'
+			});
+			for (const [url, body] of [
+				[root + 'begin', '{}'],
+				[root + 'end', '{}'],
+				[root + 'resume?new=1', '{}'],
+				[root + 'resume', '{"other":1}'],
+				['https://other.example.test/app-session/resume', '{}']
+			]) {
+				await expect(
+					globalThis.fetch(url, { method: 'POST', body })
+				).rejects.toBeInstanceOf(PracticeBlockedRequestError);
+			}
+			expect(realFetch).toHaveBeenCalledTimes(1);
+		});
+
 		it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
 			'blocks a %s, never reaches the network and counts it',
 			async (method) => {

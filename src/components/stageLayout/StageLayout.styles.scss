@@ -464,10 +464,11 @@
 	// the identity is a quiet line in the fixed bar's bottom padding instead:
 	// out of the flow, over nothing but the bar's own 12 px edge, never
 	// clickable. Guarded by `expectWaitingRoomLayout` (`fitsViewport`).
-	// Only where the bar is: a room without it (the live chat's precheck)
-	// keeps the label in the flow.
-	&.stageLayout--waitingRoom:has([data-cy='registration-footer'])
-		&__footer--withIdentity {
+	// Also where a step shows no bar (the live chat looking for a live
+	// counsellor): the label kept its row and the bar's clearance there, and
+	// that step scrolled by the same 136 px (#2840). It stands in the same
+	// corner, over the column's empty bottom edge.
+	&.stageLayout--waitingRoom &__footer--withIdentity {
 		position: fixed;
 		right: 0;
 		bottom: env(safe-area-inset-bottom, 0px);
@@ -506,6 +507,20 @@
 		// min-height disables `min-height: auto`; shrinking lets the sticky
 		// header inside scroll away on long steps.
 		flex-shrink: 0;
+
+		/*
+		 * A waiting room fills the window and no more. Below the stage
+		 * breakpoint the brand header stands above the column, so a column
+		 * with the window's full height ended a header lower than the
+		 * window: 60 px of empty scroll area under a step that fits, like
+		 * the live chat looking for a live counsellor (#2840). The column
+		 * takes the height the header leaves; a longer step still grows and
+		 * scrolls.
+		 */
+		.stageLayout--waitingRoom > & {
+			min-height: 0;
+			flex-grow: 1;
+		}
 
 		/*
 		 * From the stage breakpoint up, the content column is only 60vw wide
@@ -547,7 +562,9 @@
 	}
 
 	&__header {
-		display: flex;
+		// No `display` here: StageLayout's `sx` hides this row below `lg`.
+		// After registration the handover still's Emotion styles land before
+		// this sheet, so a `display` here showed the heading twice (#3073).
 		justify-content: flex-end;
 		align-items: center;
 

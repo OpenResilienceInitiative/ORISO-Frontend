@@ -26,7 +26,10 @@ import { CalendarPageWired } from './CalendarPageWired';
 import { TooManyDayExceptions } from './calendarWorkingHours';
 import { ProposalNoLongerValid } from './calendarActions';
 import { onReceivedProposalCount } from './calendarProposalCount';
-import { notifyAppointmentsChanged } from '../sessionsList/timeline/conversationAppointments';
+import {
+	notifyAppointmentsChanged,
+	onAppointmentsChanged
+} from '../sessionsList/timeline/conversationAppointments';
 import { startCallState } from '../call/startCallIntent';
 import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 
@@ -191,6 +194,7 @@ vi.mock('../../api/apiCalendar', () => ({
 	apiAcceptColleagueAppointment: vi.fn(() => Promise.resolve({})),
 	apiDeclineColleagueAppointment: vi.fn(() => Promise.resolve()),
 	apiCancelColleagueAppointment: vi.fn(() => Promise.resolve()),
+	apiCancelInvitationAppointment: vi.fn(() => Promise.resolve()),
 	apiGetGroupAppointmentAvailability: vi.fn(() =>
 		Promise.resolve({ digital: true })
 	),
@@ -530,6 +534,23 @@ describe('CalendarPageWired', () => {
 				matrixRoomId: '!pair:oriso'
 			})
 		);
+	});
+
+	it('cancels the appointment of an invitation nobody opened (UserService#2035)', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		await act(() =>
+			props.onCancelAppointment?.({
+				id: 'inv1',
+				type: 'appointment',
+				start: '2026-11-19T09:00:00Z',
+				end: '2026-11-19T10:00:00Z',
+				ownerId: 'me',
+				kind: 'video'
+			})
+		);
+		expect(api.apiCancelInvitationAppointment).toHaveBeenCalledWith('inv1');
+		expect(appointments.apiCancelSessionAppointment).not.toHaveBeenCalled();
 	});
 
 	it('answers and cancels an appointment with a colleague (FE#2305)', async () => {
@@ -1772,6 +1793,33 @@ describe('CalendarPageWired', () => {
 			start: start.toISOString(),
 			end: end.toISOString()
 		});
+	});
+
+	it('finishes a move once it is stored and reloaded, without waiting for the chat notice', async () => {
+		render(<CalendarPageWired />);
+		await showWeek();
+		await waitFor(() => expect(props.conversations).toHaveLength(1));
+		// Chat may still be signing in (FE#2376): here the notice never ends.
+		sendNotice.mockImplementationOnce(() => new Promise<void>(() => {}));
+		const changed = vi.fn();
+		const stop = onAppointmentsChanged(changed);
+		try {
+			// Resolves although the notice is pending: the page's drag
+			// success and undo wait for this promise.
+			await act(() =>
+				props.onMove?.(
+					props.entries[0],
+					new Date('2026-11-19T10:00:00Z'),
+					new Date('2026-11-19T11:00:00Z')
+				)
+			);
+			expect(sendNotice).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: 'moved' })
+			);
+			expect(changed).toHaveBeenCalledTimes(1);
+		} finally {
+			stop();
+		}
 	});
 
 	it('rejects a failed save so the page shows the failure notice', async () => {

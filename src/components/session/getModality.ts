@@ -24,10 +24,13 @@ const isModality = (value: unknown): value is Modality =>
 	typeof value === 'string' &&
 	(Object.values(Modality) as string[]).includes(value);
 
-type ConversationItem = Partial<SessionItemInterface> &
+type ConversationItem = Partial<
+	Omit<SessionItemInterface, 'registrationType'>
+> &
 	Partial<GroupChatItemInterface> & {
 		askerUserName?: string;
 		conversationType?: string;
+		registrationType?: string | null;
 		teamSession?: boolean;
 	};
 

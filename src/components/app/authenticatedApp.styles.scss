@@ -71,7 +71,8 @@ a {
 	}
 
 	&--blur {
-		> *:not(.notifications) {
+		// The call lies above the dialog and stays in use, so it stays sharp.
+		> *:not(.notifications, .group-call-widget) {
 			filter: blur(5px);
 		}
 	}

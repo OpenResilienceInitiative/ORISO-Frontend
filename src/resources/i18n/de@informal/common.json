@@ -568,6 +568,9 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Textausschnitt zur Antwort hinzugefügt"
+		},
+		"startFailed": {
+			"text": "Du kannst gerade keine Nachrichten lesen oder senden."
 		}
 	},
 	"message": {
@@ -741,6 +744,13 @@
 			}
 		},
 		"events": {
+			"groupChatTakenOver": {
+				"title": "Du hast eine Leitung übernommen",
+				"text": "Du leitest jetzt einen Gesprächskreis. Das Konto der bisherigen Leitung wurde gelöscht.",
+				"teamChat": {
+					"text": "Du leitest jetzt einen internen Gruppenchat. Das Konto der bisherigen Leitung wurde gelöscht."
+				}
+			},
 			"requestDenied": {
 				"title": "Anfrage abgelehnt",
 				"text": "Die Klient:innen-Anfrage wurde abgelehnt."
@@ -810,6 +820,9 @@
 				"audio": {
 					"text": "Eine Person möchte über deine Direkteinladung in deinen Audioanruf. Tritt dem Anruf bei, um sie einzulassen."
 				}
+			},
+			"sessionDeletionScheduled": {
+				"text": "Eine ratsuchende Person hat diesen Chat oder ihr Konto gelöscht. Du kannst den Verlauf noch lesen und bei Bedarf extern dokumentieren, bis {{readableUntil}} Uhr."
 			},
 			"directInvitationRenewalRequested": {
 				"text": "Eine Person möchte einen neuen Link zu deinem Termin."
@@ -1324,6 +1337,7 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Die Beratungsstellen konnten nicht geladen werden. Bitte versuche es erneut.",
 			"intro": {
 				"overline": "Warum hilft Dir auch online eine Beratungsstelle in Deiner Nähe?",
 				"point3": "Dich gegebenenfalls auch vor Ort beraten kann."
@@ -2051,10 +2065,6 @@
 			},
 			"options": {
 				"saveError": "Beim Werkzeugwechsel ist ein Problem aufgetreten. Bitte versuche es erneut."
-			},
-			"share": {
-				"info": "Nur zugewiesene Berater_innen können die Inhalte der Ratsuchenden einsehen. Wenn Du aus der Teamberatung auf die Inhalte zugreifst, sind die Ratsuchenden nicht vorausgewählt.",
-				"title": "Sieh hier, welche Inhalte mit Dir geteilt wurden."
 			}
 		}
 	},
@@ -2330,7 +2340,7 @@
 				"ending": "Wird beendet …",
 				"confirm": {
 					"headline": "Möchtest du dein Konto wirklich löschen?",
-					"copy": "Der Chat wird beendet und dein Konto gelöscht. Nach 48 Stunden ist es endgültig entfernt. Das Gespräch bleibt bei der beratenden Person archiviert.",
+					"copy": "Der Chat wird beendet und dein Konto gelöscht.",
 					"buttonCancel": "Abbrechen"
 				},
 				"success": {
@@ -2797,6 +2807,13 @@
 		},
 		"bulkBar": {
 			"emptyHint": "Wähle mindestens einen Fall aus."
+		},
+		"acceptedAccess": {
+			"subtitle": "Wer deine Beratung lesen kann",
+			"askBeforeAccess": "Bevor eine weitere Fachkraft mitlesen darf, fragen wir dich um deine Zustimmung.",
+			"inform": "Weitere Fachkräfte deiner Beratungsstelle können Einsicht erhalten, ohne dich vorher zu fragen.",
+			"alwaysAsk": "Du wirst jetzt immer vorher gefragt",
+			"team": "Du wirst im Team beraten: Die Fachkräfte im Team deiner Beratungsstelle können deine Beratung lesen."
 		}
 	},
 	"supervisorDialog": {
@@ -3493,7 +3510,7 @@
 			},
 			"access": {
 				"headline": "Dein Name für heute.",
-				"subline": "Anonym, ohne Konto. Wähle eine User-ID — oder würfle neue.",
+				"subline": "Anonym, mit einem zufälligen Namen. Wähle eine User-ID — oder würfle neue.",
 				"temporary": "Dieser Zugang gilt nur für dieses Gespräch. Danach löschen wir ihn — samt aller Nachrichten, spätestens nach 48 Stunden. Bleib in diesem Fenster, bis du dran bist.",
 				"nameRequired": "Bitte gib einen Namen ein."
 			},
@@ -3539,12 +3556,12 @@
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
+		"running": {
+			"hint": "Bitte beende Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Dein Live-Chat mit {{name}} läuft noch",
-			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"ended": {
@@ -3591,6 +3608,15 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"text": "Diese Beratungsstelle ist wegen einer Umstellung bei Recht und Datenschutz vorübergehend gesperrt. Sie nimmt erst wieder neue Anfragen an, wenn sie ihre eigenen Rechtstexte veröffentlicht hat. Bitte wähle eine andere Beratungsstelle oder versuche es später erneut. Bereits begonnene Beratungen laufen weiter."
+			},
+			"counsellor": {
+				"title": "Deine Beratungsstelle ist für neue Anfragen gesperrt",
+				"text": "Wegen einer Umstellung bei Recht und Datenschutz gesperrt: {{centres}}. Ratsuchende sehen die Beratungsstelle erst wieder, wenn Datenschutzerklärung, Impressum und Einwilligungstext der Beratungsstelle veröffentlicht sind. Bitte wende dich an deine Administration. Bereits begonnene Beratungen laufen weiter."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"text": "Die Beratungsorganisation muss die aktuelle Auftragsverarbeitungsvereinbarung bestätigen. Bitte wende Dich an Deine Beratungsstelle. Bereits begonnene Beratungen laufen weiter."
@@ -3652,7 +3678,7 @@
 			"sameTopicInfo": "Zum gleichen Thema ist immer nur eine Beratung gleichzeitig vorgesehen. Startest du eine Beratung zu einem Thema, das du schon besprichst, wird deine bisherige Berater:in informiert, sobald die neue Beratung angenommen ist. Eine der beiden Beratungen wird dann beendet."
 		},
 		"card": {
-			"convertFirstHint": "Damit du dein Gespräch behältst, legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
+			"convertFirstHint": "Für die weitere Beratung legst du zuerst ein Konto an. Danach wählst du die Beratungsstelle."
 		}
 	},
 	"calls": {
@@ -3968,5 +3994,28 @@
 			"mostHint": "Termine füllen fast die ganze Liste. Deine Gespräche erreichst du weiter unten."
 		},
 		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+	},
+	"sessionDeletion": {
+		"seeker": {
+			"lockedNotice": "Du hast diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
+			"lockedNoticeUnknown": "Du hast diesen Chat gelöscht. Er wird nach Ablauf der Löschfrist endgültig entfernt.",
+			"undoFailedText": "Bitte versuche es erneut."
+		},
+		"deleteChat": {
+			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin kannst du das rückgängig machen.",
+			"failedText": "Bitte versuche es erneut."
+		},
+		"deleteAccount": {
+			"text": "Dein Konto und deine Chats werden {{window}} endgültig gelöscht; bis dahin kann deine Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"textNow": "Dein Konto und deine Chats werden sofort endgültig gelöscht; deine Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Dein Konto und deine Chats werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"failedText": "Bitte versuche es erneut.",
+			"doneText": "Dein Konto ist spätestens am {{date}} vollständig gelöscht.",
+			"doneTextUnknownWindow": "Dein Konto wird vollständig gelöscht.",
+			"doneTextNow": "Dein Konto wird jetzt vollständig gelöscht."
+		},
+		"liveChat": {
+			"window": "Deine Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
+		}
 	}
 }

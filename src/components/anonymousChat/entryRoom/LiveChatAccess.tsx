@@ -112,7 +112,7 @@ export const LiveChatAccess = ({
 						color: registrationMd3.onSurfaceVariant
 					}}
 				>
-					{tr('subline', 'Anonym, ohne Konto.')}
+					{tr('subline', 'Anonym, mit einem zufälligen Namen.')}
 				</Typography>
 				<Typography
 					id={LABEL_ID}

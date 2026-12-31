@@ -2157,8 +2157,7 @@ const consultantWithRealName: ConsultantListEntry[] = [
 /**
  * The leak this issue is about, at the surface an advice seeker reads.
  *
- * An anonymous Live Chat guest is granted `ANONYMOUS_DEFAULT`, not
- * `ASKER_DEFAULT`, so the asker-facing name resolution never ran for them and
+ * The asker-facing name resolution once missed the Live Chat guest, and
  * the bubble fell through to the consultant list — printing the counsellor's
  * legal name ("Karina P") above the message, overriding the public display
  * name the session carries. ADR-002 §2: the published identity is the display
@@ -2184,8 +2183,8 @@ export const AnonymousGuestSeesDisplayName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
@@ -2234,8 +2233,8 @@ export const AnonymousGuestSeesHistoricalReassignWithoutLegalName: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: [
 			{
@@ -2328,8 +2327,8 @@ export const AnonymousGuestWithoutDisplayNameSeesTheAnchor: Story = {
 			displayName: undefined,
 			firstName: undefined,
 			lastName: undefined,
-			grantedAuthorities: [AUTHORITIES.ANONYMOUS_DEFAULT],
-			userRoles: ['ANONYMOUS']
+			grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+			userRoles: ['user']
 		}),
 		consultantList: consultantWithRealName,
 		docs: {
@@ -2711,6 +2710,30 @@ export const InitialAcceptanceWithScopedPreference: Story = {
 					acceptedAt: '2026-10-09T10:20:00Z'
 				}
 			})
+	},
+	// FE#2400: the switch sits in the notice itself and confirms in place.
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const control = await canvas.findByRole('switch');
+		await expect(control).toBeChecked();
+		await userEvent.click(control);
+		await userEvent.click(
+			await within(document.body).findByRole('button', {
+				name: 'Ja, jedes Mal fragen'
+			})
+		);
+		// The confirm dialog is still leaving when the saved text arrives.
+		await waitFor(() =>
+			expect(
+				canvas.getByText('Sie werden jetzt immer vorher gefragt')
+			).toBeVisible()
+		);
+		await expect(canvas.getByRole('switch')).not.toBeChecked();
+		await expect(
+			canvasElement.querySelectorAll(
+				'.messageItem__message--systemNotification'
+			)
+		).toHaveLength(1);
 	}
 };
 

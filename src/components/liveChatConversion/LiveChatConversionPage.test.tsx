@@ -281,7 +281,7 @@ describe('Live Chat conversion', () => {
 			)
 		).toBeTruthy();
 		expect(
-			screen.queryByText(/Your Live Chat stays in this account/)
+			screen.queryByText(/The Live Chat is deleted at the latest/)
 		).toBeNull();
 		expect(mocks.convert).not.toHaveBeenCalled();
 	});

@@ -31,6 +31,7 @@ import {
 } from '../../globalState';
 import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { SessionMenu } from './SessionMenu';
+import { setMatrixClientServiceRef } from '../../services/matrixClientRegistry';
 
 const startRoomCall = vi.hoisted(() => vi.fn());
 vi.mock('../call/startRoomCall', () => ({ startRoomCall }));
@@ -123,11 +124,13 @@ const Menu = ({
 	callsInMenu = false,
 	userData = counsellor,
 	status = 2,
+	deletionDueAt,
 	onCreateAppointment
 }: {
 	callsInMenu?: boolean;
 	userData?: object;
 	status?: number;
+	deletionDueAt?: string;
 	onCreateAppointment?: () => void;
 }) => (
 	<MemoryRouter>
@@ -145,7 +148,11 @@ const Menu = ({
 						{
 							activeSession: {
 								...activeSession,
-								item: { ...activeSession.item, status }
+								item: {
+									...activeSession.item,
+									status,
+									deletionDueAt
+								}
 							},
 							reloadActiveSession: vi.fn()
 						} as any
@@ -182,6 +189,8 @@ const Menu = ({
 );
 
 beforeEach(() => {
+	// An appointment notice sends at once only with a signed-in client (FE#2376).
+	setMatrixClientServiceRef({ getClient: () => ({}) } as never);
 	const host = document.createElement('div');
 	host.id = 'overlay';
 	document.body.appendChild(host);
@@ -200,6 +209,7 @@ beforeEach(() => {
 	})) as any;
 });
 afterEach(() => {
+	setMatrixClientServiceRef(null);
 	cleanup();
 	vi.restoreAllMocks();
 	document.getElementById('overlay')?.remove();
@@ -214,6 +224,22 @@ const HEADER = {
 } as const;
 const headerButton = (kind: 'video' | 'audio') =>
 	document.querySelector<HTMLElement>(`[data-cy="${HEADER[kind]}"]`);
+
+describe('SessionMenu call buttons while a deletion is pending (FE#2974)', () => {
+	it.each([
+		['counsellor', counsellor],
+		['advice seeker', asker]
+	] as const)('offers the %s no call in the read-only chat', (_who, user) => {
+		const view = render(<Menu userData={user} />);
+		expect(headerButton('video')).not.toBeNull();
+		expect(headerButton('audio')).not.toBeNull();
+		view.rerender(
+			<Menu userData={user} deletionDueAt="2026-12-25T09:00:00Z" />
+		);
+		expect(headerButton('video')).toBeNull();
+		expect(headerButton('audio')).toBeNull();
+	});
+});
 
 describe('SessionMenu call buttons for an advice seeker', () => {
 	it.each(['video', 'audio'] as const)(
@@ -278,13 +304,11 @@ describe('SessionMenu call buttons for an advice seeker', () => {
 	it.each([
 		['a temporary asker', asker, { messageRetention: 'ALWAYS_TEMPORARY' }],
 		[
-			'an anonymous asker',
+			'a live-chat guest',
 			{
-				userId: 'anon',
-				grantedAuthorities: [
-					AUTHORITIES.ASKER_DEFAULT,
-					AUTHORITIES.ANONYMOUS_DEFAULT
-				]
+				userId: 'guest',
+				grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT],
+				sessions: [{ conversationType: 'LIVE_CHAT' }]
 			},
 			null
 		]

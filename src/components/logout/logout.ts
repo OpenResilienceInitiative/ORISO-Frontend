@@ -17,6 +17,10 @@ import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAp
 import { forgetReleasedAttachments } from '../message/releasedAttachments';
 import { forgetOwnUploadPreviews } from '../../utils/ownUploadPreviews';
 import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
+import {
+	dropSessionMemory,
+	hasPeerSession
+} from '../sessionCookie/protectedSession';
 import { removeTokenExpiryFromLocalStorage } from '../sessionCookie/accessSessionLocalStorage';
 import { revokePersistedMatrixDevice } from '../sessionCookie/revokeMatrixToken';
 import {
@@ -108,7 +112,7 @@ export const logout = async (
 	redirectUrl?: string,
 	onLocalSessionEnded?: () => void
 ) => {
-	if (isRequestInProgress || peerSessionEnded) {
+	if (isRequestInProgress || peerSessionEnded || hasPeerSession()) {
 		return null;
 	}
 	// Claimed before the handlers run: a 401 inside a draft flush calls
@@ -119,6 +123,7 @@ export const logout = async (
 	const sessionScope = getAppSessionScope();
 	const isCurrentSession = () =>
 		!peerSessionEnded &&
+		!hasPeerSession() &&
 		getAppSessionScope()?.identity === sessionScope?.identity;
 
 	// Practice mode's network guard blocks every write, among them the pre-logout
@@ -203,6 +208,7 @@ const clearTabSessionRuntime = () => {
 export const teardownPeerLocalSession = (): void => {
 	if (peerSessionEnded) return;
 	peerSessionEnded = true;
+	dropSessionMemory();
 	exitPracticeMode();
 	try {
 		getMatrixClientService()?.stopAndCleanup();
@@ -229,6 +235,7 @@ export const teardownPeerLocalSession = (): void => {
  */
 export const teardownLocalSession = (): void => {
 	if (peerSessionEnded) return;
+	if (hasPeerSession()) return teardownPeerLocalSession();
 	// The login form's requests are writes too (#1622). Immediate on purpose:
 	// the session is already gone, nothing practice can still write matters.
 	exitPracticeMode();
@@ -247,7 +254,11 @@ export const teardownLocalSession = (): void => {
 	// does the stored token have to.
 	if (!matrixService) revokePersistedMatrixDevice();
 	LEGACY_MATRIX_LOCAL_STORAGE_KEYS.forEach((key) => {
-		localStorage.removeItem(key);
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			// A refused Web Storage operation must not preserve the sign-in.
+		}
 	});
 	removeAllCookies();
 	clearDraftAuthSessionCache();

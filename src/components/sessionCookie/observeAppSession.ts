@@ -92,6 +92,7 @@ export const observeAppSession = (
 		}
 		if (
 			event.key === null ||
+			event.key === 'oriso.accountRevision' ||
 			event.key === ACCESS_TOKEN_VALID_UNTIL_KEY ||
 			event.key === REFRESH_TOKEN_VALID_UNTIL_KEY
 		) {

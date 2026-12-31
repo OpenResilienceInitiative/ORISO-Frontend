@@ -14,6 +14,7 @@
 export type AllowlistEntry =
 	| 'tutorial-progress'
 	| 'token-refresh'
+	| 'session-resume'
 	| 'livechat-heartbeat';
 
 export type BlockReason = 'default-deny' | 'body-rejected' | 'unparseable-url';
@@ -25,6 +26,8 @@ export interface RequestPolicyConfig {
 	tutorialProgressUrl: string;
 	/** Absolute URL of the identity provider's token endpoint. */
 	tokenRefreshUrl: string;
+	/** Only a running protected session can be renewed on this origin. */
+	sessionResumeEnabled?: boolean;
 	/**
 	 * Absolute URL of `POST …/availability/heartbeat`. It only renews a lease
 	 * the counsellor already holds for real; it never switches anyone on.
@@ -101,6 +104,13 @@ export const findAllowlistCandidate = (
 	if (upper === 'PUT' && isEndpoint(parsed, config.tutorialProgressUrl)) {
 		return 'tutorial-progress';
 	}
+	if (
+		upper === 'POST' &&
+		config.sessionResumeEnabled &&
+		isEndpoint(parsed, '/app-session/resume')
+	) {
+		return 'session-resume';
+	}
 	if (upper === 'POST' && isEndpoint(parsed, config.tokenRefreshUrl)) {
 		return 'token-refresh';
 	}
@@ -164,6 +174,7 @@ export const bodyMatchesAllowlistEntry = (
 	) {
 		return false;
 	}
+	if (entry === 'session-resume') return bodyText === '{}';
 	if (entry === 'livechat-heartbeat') {
 		// The app sends the heartbeat without a body; anything else is not it.
 		return bodyText === '';

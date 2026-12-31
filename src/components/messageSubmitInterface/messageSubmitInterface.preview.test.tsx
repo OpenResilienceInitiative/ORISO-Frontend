@@ -492,3 +492,43 @@ describe('composer outside its conversation (#1824: Activity Timeline preview)',
 		});
 	});
 });
+
+describe('the cursor the app placed, when the window is switched', () => {
+	const setUp = () => {
+		render(<Composer />);
+		const editor = screen.getByLabelText('Test composer');
+		const card = editor.closest('.textarea__wrapper-send-message')!;
+		card.setAttribute('data-auto-focused', '');
+		editor.focus();
+		return { editor, card };
+	};
+	const isSelected = (card: Element) =>
+		card.classList.contains('textarea__wrapper-send-message--selected');
+	/** The window loses and regains the focus; the cursor never moves. */
+	const switchWindow = (editor: HTMLElement) => {
+		fireEvent.focusOut(editor);
+		fireEvent.focusIn(editor);
+	};
+
+	it('still is the app’s, so the timeline keeps following', () => {
+		const { editor, card } = setUp();
+		switchWindow(editor);
+		expect(card.hasAttribute('data-auto-focused')).toBe(true);
+		expect(isSelected(card)).toBe(false);
+	});
+
+	it('stays the person’s after a click', () => {
+		const { editor, card } = setUp();
+		fireEvent.pointerDown(editor);
+		fireEvent.click(editor);
+		switchWindow(editor);
+		expect(card.hasAttribute('data-auto-focused')).toBe(false);
+		expect(isSelected(card)).toBe(true);
+	});
+
+	it('is gone once the cursor leaves the message box', () => {
+		const { editor, card } = setUp();
+		editor.blur();
+		expect(card.hasAttribute('data-auto-focused')).toBe(false);
+	});
+});

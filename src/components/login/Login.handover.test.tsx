@@ -144,6 +144,7 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 	resetLoginHandoverForTests(false);
 });
 
@@ -223,6 +224,40 @@ describe('Login hands over behind one loading screen', () => {
 		// The next document continues the screen.
 		expect(markAtRedirect).not.toBeNull();
 		expect(isLoginHandoverActive()).toBe(true);
+	});
+
+	it('releases the handover when another login cancels the Matrix step', async () => {
+		vi.mocked(autoLogin).mockImplementationOnce(async (props) => {
+			props.onCredentialsAccepted?.();
+			return false;
+		});
+		const read = vi.fn().mockResolvedValue(counsellor);
+		signIn(read);
+		await waitFor(() => expect(read).toHaveBeenCalled());
+		await waitFor(() => expect(isLoginHandoverActive()).toBe(false));
+		expect(redirectToApp).not.toHaveBeenCalled();
+	});
+
+	it('never applies an earlier profile when a peer changes accounts', async () => {
+		vi.stubGlobal('__ORISO_RUNTIME_CONFIG__', {
+			REACT_APP_SESSION_MODE: 'active'
+		});
+		vi.mocked(autoLogin).mockImplementationOnce(async (props) => {
+			props.onCredentialsAccepted?.();
+		});
+		let finish!: (value: typeof counsellor) => void;
+		const read = vi.fn(
+			() =>
+				new Promise<typeof counsellor>((resolve) => {
+					finish = resolve;
+				})
+		);
+		signIn(read);
+		await waitFor(() => expect(isLoginHandoverActive()).toBe(true));
+		window.localStorage.setItem('oriso.accountRevision', 'a-new-sign-in');
+		await act(async () => finish(counsellor));
+		await waitFor(() => expect(isLoginHandoverActive()).toBe(false));
+		expect(redirectToApp).not.toHaveBeenCalled();
 	});
 
 	it('shows the form again when the credentials are refused', async () => {

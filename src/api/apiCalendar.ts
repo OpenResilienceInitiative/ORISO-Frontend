@@ -575,6 +575,17 @@ export const apiCancelColleagueAppointment = (id: string): Promise<void> =>
 		responseHandling: WRITE_HANDLING
 	});
 
+/**
+ * Cancels the appointment of an invitation nobody opened yet (UserService#2035):
+ * it has no conversation to cancel it in (204).
+ */
+export const apiCancelInvitationAppointment = (id: string): Promise<void> =>
+	fetchData({
+		url: `${base()}/invitation-appointments/${encodeURIComponent(id)}`,
+		method: FETCH_METHODS.DELETE,
+		responseHandling: WRITE_HANDLING
+	});
+
 export interface CalendarAutoAcceptDTO {
 	colleagueIds: string[];
 }

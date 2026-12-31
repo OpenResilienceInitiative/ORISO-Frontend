@@ -49,8 +49,8 @@
 		}
 	},
 	"liveChatConversion": {
-		"title": "Görüşmenizi koruyun",
-		"intro": "Bu hesap için bir parola oluşturun. Canlı sohbetiniz korunur.",
+		"title": "Hesabınızı koruyun",
+		"intro": "Bu hesap için bir parola oluşturun. Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir.",
 		"keyHelp": "Bu kurtarma anahtarını güvenli bir yerde saklayın. Bu görüşmeyi yeni bir cihazda okumak için anahtara ve parolanıza ihtiyacınız olacak.",
 		"keySaved": "Kurtarma anahtarımı kaydettim",
 		"password": "Parola",
@@ -60,7 +60,7 @@
 		"submit": "Hesabımı oluştur",
 		"readyTitle": "Hesabınız hazır",
 		"loginName": "Giriş adınız:",
-		"readyHelp": "Canlı sohbetiniz bu hesapta kalır. Artık yazılı bir başvuru başlatabilirsiniz.",
+		"readyHelp": "Hesap korunur. Canlı sohbet, sona erdikten en geç 48 saat sonra silinir. Artık yazılı bir başvuru başlatabilirsiniz.",
 		"startRequest": "Yazılı başvuru başlat",
 		"saveError": "Hesap kaydedilemedi. Lütfen aynı parolayla tekrar deneyin.",
 		"statusError": "Hesap durumu kullanılamıyor. Tekrar denemek için sayfayı yenileyin.",
@@ -533,6 +533,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Metin alıntısı yanıtınıza eklendi"
+		},
+		"startFailed": {
+			"title": "Sohbet yüklenemedi",
+			"text": "Şu anda mesaj okuyamaz veya gönderemezsiniz.",
+			"retry": "Tekrar deneyin"
 		}
 	},
 	"chatStage": {
@@ -1154,6 +1159,7 @@
 				"agencyLine": "Danışma Merkezi: {{name}}",
 				"createDate": "Oluşturulma tarihi",
 				"creator": "Yaratıcı",
+				"lead": "Sorumlu",
 				"duration": "Süre",
 				"edit": "Düzenle",
 				"headline": "Sohbet ayarları",
@@ -2809,6 +2815,13 @@
 				"title": "Çevrimiçi randevu iptal edildi",
 				"text": "Çevrimiçi randevu iptal edildi."
 			},
+			"groupChatTakenOver": {
+				"title": "Yeni sorumlu sizsiniz",
+				"text": "Artık bir sohbet çemberini yönetiyorsunuz. Önceki sorumlunun hesabı silindi.",
+				"teamChat": {
+					"text": "Artık bir dahili grup sohbetini yönetiyorsunuz. Önceki sorumlunun hesabı silindi."
+				}
+			},
 			"requestDenied": {
 				"title": "Talep reddedildi",
 				"text": "Bu talep reddedildi."
@@ -2875,6 +2888,10 @@
 			"serviceNoticePlanned": {
 				"title": "Planlı bakım",
 				"text": "{{maintenanceDate}} tarihinde platform, {{maintenanceStart}} ile {{maintenanceEnd}} arasında erişilemez olacak. Daha önce yazdığınız mesajlar kaybolmaz."
+			},
+			"sessionDeletionScheduled": {
+				"title": "Sohbet silinecek",
+				"text": "Bir danışan bu sohbeti veya hesabını sildi. Geçmişi {{readableUntil}} tarihine kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz."
 			},
 			"sessionAskerDeleted": {
 				"title": "Silinmiş danışan",
@@ -3962,6 +3979,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Danışma merkezleri yüklenemedi. Lütfen tekrar deneyin.",
+			"loadErrorRetry": "Tekrar dene",
 			"headline": "Bir danışma merkezi seçin",
 			"intro": {
 				"overline": "Neden yakınınızdaki bir danışma merkezi size çevrimiçi olarak da yardımcı oluyor?",
@@ -4864,6 +4883,15 @@
 					"text": "Arama alanındaki daire, kaç vaka seçtiğinizi gösterir."
 				}
 			}
+		},
+		"acceptedAccess": {
+			"subtitle": "Danışmanlığınızı kimler okuyabilir",
+			"askBeforeAccess": "Başka bir uzman yazışmayı okumadan önce onayınızı isteriz.",
+			"exceptions": "Bazı durumlarda önceden sorulmadan da erişim mümkündür.",
+			"inform": "Danışma merkezinizin diğer uzmanları size önceden sormadan erişim alabilir.",
+			"alwaysAsk": "Artık her zaman önceden size sorulacak",
+			"team": "Bir ekip tarafından danışmanlık alıyorsunuz: danışma merkezinizin ekibindeki uzmanlar danışmanlığınızı okuyabilir.",
+			"withoutAsking": "Önceden sormadan erişim"
 		}
 	},
 	"supervisorDialog": {
@@ -6013,11 +6041,6 @@
 				"saveError": "Kalıp değiştirilirken bir sorun oluştu. Lütfen tekrar deneyiniz."
 			},
 			"optionsPlaceholder": "Bir seçenek seçin...",
-			"share": {
-				"info": "Tavsiye arayanların içeriğini yalnızca atanmış danışmanlar görüntüleyebilir. İçeriğe ekip danışmanlığı oturumundan erişirseniz, tavsiye arayanlar önceden seçilmez.",
-				"sharedContent": "Paylaşılan içeriğe",
-				"title": "Sizinle hangi içeriklerin paylaşıldığını buradan görebilirsiniz."
-			},
 			"title": "Araçlar"
 		},
 		"header": {
@@ -6465,7 +6488,7 @@
 				},
 				"confirm": {
 					"headline": "Hesabınızı gerçekten silmek istiyor musunuz?",
-					"copy": "Sohbet sona erer ve hesabınız silinir. 48 saat sonra kalıcı olarak kaldırılır. Görüşme danışmanda arşivlenmiş olarak kalır.",
+					"copy": "Sohbet sona erer ve hesabınız silinir.",
 					"buttonConfirm": "Hesabı sil",
 					"buttonCancel": "İptal"
 				},
@@ -6663,6 +6686,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "Sona eren süpervizyon yüklenemedi.",
+			"title": "Sona eren süpervizyon",
+			"notice": {
+				"title": "Yalnızca okunabilir",
+				"text": "Danışan bu sohbeti göremez. Sohbet, vakayla birlikte silinir."
+			}
+		},
 		"panel": {
 			"title": "Süpervizyon",
 			"systemNotice": "{{name}} tarafından süpervizyon. Başka bir süpervizörü posta simgesinin yanındaki artı işaretiyle talep edebilirsiniz.",
@@ -6781,6 +6812,7 @@
 	},
 	"inviteLink": {
 		"paused": "Bu bağlantı şu anda duraklatılmıştır.",
+		"appointmentCancelled": "Bu randevu iptal edildi.",
 		"error": {
 			"title": "Bu davet bağlantısı artık kullanılamıyor",
 			"generic": "Davet bağlantısı kullanılamadı",
@@ -7871,7 +7903,14 @@
 		"thursday": "Perşembe",
 		"friday": "Cuma",
 		"saturday": "Cumartesi",
-		"sunday": "Pazar"
+		"sunday": "Pazar",
+		"mondayShort": "Pzt",
+		"tuesdayShort": "Sal",
+		"wednesdayShort": "Çar",
+		"thursdayShort": "Per",
+		"fridayShort": "Cum",
+		"saturdayShort": "Cmt",
+		"sundayShort": "Paz"
 	},
 	"editor": {
 		"anchor": {
@@ -7983,7 +8022,7 @@
 			},
 			"access": {
 				"headline": "Bugünkü adınız.",
-				"subline": "Anonim, hesapsız.",
+				"subline": "Anonim, rastgele bir adla.",
 				"label": "Kullanıcı kimliğiniz",
 				"temporary": "Bu erişim yalnızca bu görüşme için geçerlidir. Sonrasında tüm mesajlarla birlikte en geç 48 saat içinde sileriz. Sıranız gelene kadar bu pencerede kalın.",
 				"reroll": "Yeniden at",
@@ -8063,17 +8102,15 @@
 		},
 		"leave": {
 			"title": "{{name}} ile canlı sohbetiniz hâlâ devam ediyor",
-			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun? Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz.",
+			"description": "Canlı sohbetten ayrıldınız. Sohbete ne olsun?",
 			"endAndNext": "Sohbeti bitir ve sıradaki kişiyi kabul et",
 			"end": "Sohbeti bitir",
 			"keep": "Sohbet devam etsin",
 			"finishFailed": "Canlı sohbet sonlandırılamadı. Lütfen tekrar deneyin."
 		},
-		"oneAtATime": {
-			"title": "Devam eden canlı sohbet bitirilsin mi?",
-			"description": "Aynı anda yalnızca bir canlı sohbet yürütebilirsiniz. Bu kişiyi kabul ederseniz {{name}} ile canlı sohbetiniz sona erecek.",
-			"confirm": "Sohbeti bitir ve kabul et",
-			"cancel": "İptal"
+		"running": {
+			"title": "Devam eden canlı sohbetler: {{number}}",
+			"hint": "Lütfen görüşmesi biten canlı sohbetleri sonlandırın."
 		},
 		"queue": {
 			"asleep": "Uykuda · yer {{time}} korunuyor",
@@ -8481,6 +8518,17 @@
 		}
 	},
 	"counselling": {
+		"legalTexts": {
+			"blocked": {
+				"title": "Danışmanlık merkezi şu anda kapalı",
+				"text": "Bu danışmanlık merkezi, hukuk ve veri koruma alanındaki bir yenileme nedeniyle geçici olarak kapatıldı. Kendi hukuki metinlerini yayımladığında yeniden yeni başvuru kabul edecek. Lütfen başka bir danışmanlık merkezi seçin veya daha sonra tekrar deneyin. Başlamış danışmanlıklar devam eder."
+			},
+			"counsellor": {
+				"title": "Danışmanlık merkeziniz yeni başvurulara kapalı",
+				"text": "Hukuk ve veri koruma alanındaki bir yenileme nedeniyle kapalı: {{centres}}. Danışanlar merkezi ancak merkezin kendi gizlilik politikası, künyesi ve onay metni yayımlandığında yeniden görür. Lütfen yöneticinize başvurun. Başlamış danışmanlıklar devam eder.",
+				"partlyText": "Bazı konular için kapalı: {{centres}}. Orada yayımlanmış hukuki metinler hâlâ eksik."
+			}
+		},
 		"dpa": {
 			"restricted": {
 				"title": "Yeni danışmanlık şu anda başlatılamıyor",
@@ -8612,7 +8660,7 @@
 			"findAgency": "Danışma merkezi bul",
 			"requested": "Talep gönderildi",
 			"topicUnknown": "başka bir konu",
-			"convertFirstHint": "Görüşmenizi korumak için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
+			"convertFirstHint": "Danışmanlığa devam etmek için önce bir hesap oluşturun. Ardından danışma merkezini seçin."
 		},
 		"duplicate": {
 			"startedTitle": "Aynı konuda başka bir danışmanlık",
@@ -8772,6 +8820,7 @@
 			"title": "Misafir hesabıyla birlikte silinir"
 		},
 		"deletedGuest": "Misafir (silindi)",
+		"expiredNotice": "Yalnızca okuma: Misafir erişiminin süresi doldu. Misafir buradaki mesajları artık okuyamaz.",
 		"signedOutNotice": "Misafir hesabınız görüşmeden sonra silindi, bu nedenle oturumunuz kapatıldı. Yeni bir görüşme için lütfen danışmanlık hizmetinizin bağlantısını yeniden açın.",
 		"chip": {
 			"guest": "Misafir hesabı"
@@ -9108,10 +9157,12 @@
 			"beepHint": "Başlamadan 1 dakika ve 15 saniye önce yumuşak bir ses"
 		},
 		"blockerMoved": "Kapalı zaman {{date}} tarihine taşındı.",
+		"cancelledInvitation": "Randevu iptal edildi. Davet bağlantısı artık bunu gösteriyor.",
 		"cancelled": "Randevu iptal edildi. Danışana bildirim gönderilir.",
 		"cancelAsk": {
 			"title": "Randevu iptal edilsin mi?",
 			"description": "{{name}}, {{time}}. {{name}} randevunun iptal edildiğini hemen öğrenir.",
+			"invitation": "{{time}}. Davet bağlantısını açan kişi randevunun iptal edildiğini okur. Mesaj gönderilmez.",
 			"keep": "İptal etme",
 			"confirm": "Randevuyu iptal et"
 		},
@@ -9948,5 +9999,89 @@
 		"nextDay": "{{end}} (ertesi gün)",
 		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
 		"confirmYes": "Evet, doğru"
+	},
+	"sessionDeletion": {
+		"window": {
+			"seconds_one": "{{count}} saniye içinde",
+			"seconds_other": "{{count}} saniye içinde",
+			"minutes_one": "{{count}} dakika içinde",
+			"minutes_other": "{{count}} dakika içinde",
+			"hours_one": "{{count}} saat sonra",
+			"hours_other": "{{count}} saat sonra",
+			"days_one": "{{count}} gün sonra",
+			"days_other": "{{count}} gün sonra"
+		},
+		"dueAt": "{{date}}, saat {{time}}",
+		"counsellor": {
+			"someone": "Danışan kişi",
+			"accountTitle": "{{name}} hesabını sildi",
+			"chatTitle": "{{name}} bu sohbeti sildi",
+			"readableUntil": "Geçmişi {{dueAt}} tarihine kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readableForNow": "Geçmişi silme süresi dolana kadar okuyabilir ve gerekirse başka bir yerde belgeleyebilirsiniz; sonrasında artık erişiminiz olmaz.",
+			"readOnly": "Yalnızca okuma: Artık yanıt verilemez.",
+			"listNote": "{{day}} tarihine kadar okunabilir",
+			"listNoteUnknown": "Silindi, hâlâ okunabilir"
+		},
+		"seeker": {
+			"listNote": "{{day}} tarihinde silinecek",
+			"listNoteUnknown": "Siliniyor",
+			"lockedNotice": "Bu sohbeti sildiniz. {{day}} tarihinde kalıcı olarak kaldırılacak.",
+			"lockedNoticeUnknown": "Bu sohbeti sildiniz. Silme süresi dolduğunda kalıcı olarak kaldırılacak.",
+			"undo": "Geri al",
+			"undoFailedTitle": "Geri alma işe yaramadı.",
+			"undoFailedText": "Lütfen tekrar deneyin.",
+			"undoTooLateTitle": "Geri alma artık mümkün değil.",
+			"undoTooLateText": "Silme süresi doldu."
+		},
+		"deleteChat": {
+			"menu": "Sohbeti sil",
+			"title": "Bu sohbet silinsin mi?",
+			"text": "Sohbet {{window}} kalıcı olarak silinir; o zamana kadar bunu geri alabilirsiniz.",
+			"textNow": "Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textUnknown": "Sohbet kalıcı olarak silinir. Bu işlem geri alınamayabilir.",
+			"cancel": "İptal",
+			"confirm": "Sohbeti sil",
+			"failedTitle": "Sohbet silinemedi.",
+			"failedText": "Lütfen tekrar deneyin."
+		},
+		"circle": {
+			"title": "Bu sohbet çemberi silindi",
+			"readableUntil": "Tüm randevular iptal edildi. Geçmiş {{dueAt}} tarihine kadar okunabilir, sonrasında kalıcı olarak silinir."
+		},
+		"deleteCircle": {
+			"menu": "Sohbet çemberini sil",
+			"title": "Bu sohbet çemberi silinsin mi?",
+			"text": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet arşivde okunabilir kalır ve {{window}} kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textNow": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet hemen kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"textUnknown": "Gelecek tüm randevular hemen iptal edilir ve çemberdeki herkese e-posta gönderilir. Sohbet kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"confirm": "Çemberi sil",
+			"failedTitle": "Sohbet çemberi silinemedi."
+		},
+		"deleteAccount": {
+			"title": "Hesap silinsin mi?",
+			"text": "Hesabınız ve sohbetleriniz {{window}} kalıcı olarak silinir; o zamana kadar danışmanınız sohbetleri okuyabilir ama artık yanıt veremez.",
+			"textNow": "Hesabınız ve sohbetleriniz hemen kalıcı olarak silinir; danışmanınız artık sohbetleri okuyamaz. Bu işlem geri alınamaz.",
+			"textUnknown": "Hesabınız ve sohbetleriniz kalıcı olarak silinir. Bu işlem geri alınamaz.",
+			"password": "Onay için şifre",
+			"passwordWrong": "Şifre doğru değil.",
+			"cancel": "İptal",
+			"confirm": "Hesabı sil",
+			"failedTitle": "Hesap silinemedi.",
+			"failedText": "Lütfen tekrar deneyin.",
+			"doneTitle": "Silme işlemi sürüyor",
+			"doneText": "Hesabınız en geç {{date}} tarihinde tamamen silinmiş olur.",
+			"doneTextUnknownWindow": "Hesabınız tamamen silinir.",
+			"doneTextNow": "Hesabınız şimdi tamamen siliniyor.",
+			"toHome": "Ana sayfaya"
+		},
+		"liveChat": {
+			"window": "Danışmanınız sohbeti siz bitirdikten sonra da okuyabilir; sohbet {{window}} kalıcı olarak silinir."
+		},
+		"restoreRefused": {
+			"title": "Geri yükleme mümkün değil",
+			"deletionPending": "Danışan kişi bu sohbeti sildi ve bunu yalnızca o geri alabilir.",
+			"accountDeleted": "Danışan kişinin hesabı silindi; geçmiş yalnızca okunabilir.",
+			"ok": "Tamam"
+		}
 	}
 }

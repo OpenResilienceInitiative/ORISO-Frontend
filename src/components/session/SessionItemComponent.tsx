@@ -58,6 +58,7 @@ import {
 	isTimelineAtBottom,
 	shouldClearAtBottomAfterSuppressedFollow,
 	shouldFollowNewMessage,
+	shouldFollowUnlockedRows,
 	unreadCountAfterArrival
 } from '../messageSubmitInterface/timelineFollow';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
@@ -79,7 +80,10 @@ import {
 	FailedSendTimelineEntry
 } from '../message/FailedSendTimelineEntry';
 import { failedSendBelongsTo } from '../message/failedSendTarget';
-import { useReportChatStagePanel } from '../chatStage/ChatStagePanelContext';
+import {
+	type ChatStageOpenPanel,
+	useReportChatStagePanel
+} from '../chatStage/ChatStagePanelContext';
 import {
 	ReactionEvent,
 	AggregatedReaction,
@@ -167,6 +171,8 @@ import {
 import { enrichSupervisionParticipants } from '../supervisionPanel/supervisionPeople';
 import { SupervisionPeopleContext } from '../supervisionPanel/SupervisionPeopleContext';
 import { useSupervisionPeople } from '../supervisionPanel/useSupervisionPeople';
+import { SupervisionHistoryPanel } from '../supervisionPanel/SupervisionHistoryPanel';
+import { useSupervisionHistory } from '../supervisionPanel/useSupervisionHistory';
 import { apiGetConsultant } from '../../api/apiGetConsultant';
 import {
 	computeThreadSummaries,
@@ -344,6 +350,13 @@ import {
 } from './caseHandoverHelpers';
 import { CaseHandoverReadOnlyNotice } from './CaseHandoverReadOnlyNotice';
 import {
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from '../sessionDeletion/pendingDeletion';
+import { PendingDeletionNotice } from '../sessionDeletion/PendingDeletionNotice';
+import { DeletionLockedComposerNotice } from '../sessionDeletion/DeletionLockedComposerNotice';
+import { GuestAccessExpiredNotice } from './GuestAccessExpiredNotice';
+import {
 	conversationActionsResetKey,
 	useConversationActions
 } from './useConversationActions';
@@ -472,7 +485,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const isTeamReader =
 		!isCoAccessViewer &&
 		isTeamCounsellingReader({ activeSession, userData, type });
-	const isReadOnlyViewer = isCoAccessViewer || isTeamReader;
+	// FE#2974, ADR-049 D1: a chat the advice seeker deleted (or whose account
+	// they deleted) waits read-only in the archive until it is purged.
+	const pendingDeletion = useMemo(
+		() => pendingDeletionOf(activeSession),
+		[activeSession]
+	);
+	const isDeletionLocked = pendingDeletion !== null;
+	// Frank, 23 Dec 2026: the direct-link guest is gone and reads no answer.
+	const isGuestExpired = isGuestAccessExpired(activeSession);
+	const isReadOnlyViewer =
+		isCoAccessViewer || isTeamReader || isDeletionLocked || isGuestExpired;
 	// FE#2494 *4 (Frank, 30.11.2026): the reading colleague takes the case
 	// over from the header "+"; the advice seeker has to agree first.
 	const teamTakeover = useTeamTakeover({
@@ -1112,9 +1135,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	);
 	const isAnnouncementViewerAsker =
 		hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
-		hasUserAuthority(AUTHORITIES.ANONYMOUS_DEFAULT, userData) ||
-		(userData?.userRoles || []).includes('USER') ||
-		(userData?.userRoles || []).includes('ANONYMOUS');
+		(userData?.userRoles || []).includes('USER');
 	// Cleared once spoken, so a reader browsing the page later does not meet
 	// an old "new message" line.
 	useEffect(() => {
@@ -1338,7 +1359,6 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					if (cancelled) {
 						return;
 					}
-					// console.error('Failed to check supervisor status:', error);
 					setIsSupervisor(false);
 					setSupervisionRoomLookup({
 						sessionId: lookupSessionId,
@@ -2238,6 +2258,70 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		}
 	}, [messages?.length]); // eslint-disable-line
 
+	const lockedRowCount =
+		messages?.filter((message) => message.isLocked).length ?? 0;
+	const previousLockedRows = React.useRef({
+		sessionId: activeSession.item.id,
+		count: lockedRowCount
+	});
+	useEffect(() => {
+		const previous = previousLockedRows.current;
+		previousLockedRows.current = {
+			sessionId: activeSession.item.id,
+			count: lockedRowCount
+		};
+		if (previous.sessionId !== activeSession.item.id) {
+			return;
+		}
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldFollowUnlockedRows({
+				previousLocked: previous.count,
+				locked: lockedRowCount,
+				initialScrollCompleted,
+				atBottom: isScrolledToBottom,
+				isComposing: composing
+			})
+		) {
+			resetUnreadCount();
+			scrollToEnd(0, false);
+		} else if (
+			composing &&
+			shouldClearAtBottomAfterSuppressedFollow({
+				initialScrollCompleted,
+				followed: false,
+				atBottom: isScrolledToBottom
+			}) &&
+			lockedRowCount < previous.count
+		) {
+			// As for a new row: a growing composer must not scroll a writer.
+			setIsScrolledToBottom(false);
+		}
+	}, [lockedRowCount, activeSession.item.id]); // eslint-disable-line
+
+	// The row that says somebody is writing makes the chat longer, too.
+	useEffect(() => {
+		const composing = isComposerBusy(
+			scrollContainerRef.current
+				?.closest('.session')
+				?.querySelector('.textarea__wrapper-send-message') ?? null,
+			document.activeElement
+		);
+		if (
+			shouldShowInlineTypingIndicator &&
+			initialScrollCompleted &&
+			isScrolledToBottom &&
+			!composing
+		) {
+			scrollToEnd(0, false);
+		}
+	}, [shouldShowInlineTypingIndicator]); // eslint-disable-line
+
 	useEffect(() => {
 		if (!isScrolledToBottom) {
 			return;
@@ -2268,21 +2352,26 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		);
 
 	/* eslint-disable */
-	const handleScroll = useDebouncedCallback((e) => {
+	const loadEarlierMessagesAfterScroll = useDebouncedCallback(() => {
 		if (initialScrollCompleted) loadEarlierMessages();
-		// The ±1 px window this used to require was missed by every composer
-		// resize (auto-grow while typing, the drag handle, an info bar
-		// appearing) and by fractional layout heights — after which the chat
-		// silently stopped following new messages (T41).
-		setIsScrolledToBottom(
-			isTimelineAtBottom({
-				scrollTop: e.target.scrollTop,
-				scrollHeight: e.target.scrollHeight,
-				clientHeight: e.target.clientHeight
-			})
-		);
 	}, 100);
 	/* eslint-enable */
+
+	// Only the reader leaves the end, by scrolling up. Everything else that puts
+	// the end further away is no movement of theirs: a row that opens, older
+	// messages above, somebody who starts writing, a composer resize (T41).
+	// Rows above that get shorter lower `scrollTop` too, but also the height.
+	const lastScroll = useRef({ top: 0, height: 0 });
+	const trackReader = (timeline: HTMLElement) => {
+		const { scrollTop, scrollHeight } = timeline;
+		const { top, height } = lastScroll.current;
+		lastScroll.current = { top: scrollTop, height: scrollHeight };
+		if (isTimelineAtBottom(timeline)) {
+			setIsScrolledToBottom(true);
+		} else if (scrollTop < top && scrollHeight >= height) {
+			setIsScrolledToBottom(false);
+		}
+	};
 
 	/**
 	 * T41: the composer is absolutely positioned over the timeline and the
@@ -2721,6 +2810,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		!isEmbeddedNotificationsView;
 	const hasSupervisionSideRoom =
 		isSupervisionPanelViewer && !!supervisionRoomId;
+	// FE#2974: the ended supervisions of the case stay readable for the
+	// counsellor, beside a running one or without any.
+	const supervisionHistory = useSupervisionHistory({
+		sessionId: isSupervisionPanelViewer
+			? supervisionLookupSessionId
+			: undefined,
+		open: routeChannel?.kind === 'supervision-history',
+		revision: `${supervisionRoomId ?? ''}:${sessionSupervisorsRevision}`
+	});
+	const hasSupervisionHistory =
+		isSupervisionPanelViewer && supervisionHistory.available;
 	// Teamberatung: the SAME viewer rule as supervision — consultants, never
 	// an asker, never a group, never the embedded notifications view — plus a
 	// resolved room id. `SessionStream` only resolves that id for consultants
@@ -2787,20 +2887,24 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		},
 		isConsultantUser ? 'consultant' : 'asker'
 	);
-	const openPanel: 'supervision' | 'team' | 'thread' | 'addon' | null =
+	const openPanel: ChatStageOpenPanel =
 		routeChannel?.kind === 'supervision'
 			? hasSupervisionSideRoom
 				? 'supervision'
 				: null
-			: routeChannel?.kind === 'team'
-				? hasTeamSideRoom
-					? 'team'
+			: routeChannel?.kind === 'supervision-history'
+				? hasSupervisionHistory
+					? 'supervision-history'
 					: null
-				: activeThreadRootId && activeThreadRootMessage
-					? 'thread'
-					: openAddonPanel
-						? 'addon'
-						: null;
+				: routeChannel?.kind === 'team'
+					? hasTeamSideRoom
+						? 'team'
+						: null
+					: activeThreadRootId && activeThreadRootMessage
+						? 'thread'
+						: openAddonPanel
+							? 'addon'
+							: null;
 	const sideTypingRoomId =
 		openPanel === 'supervision'
 			? supervisionRoomId
@@ -2811,8 +2915,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const shownChannelId =
 		openPanel === 'supervision'
 			? channelId({ kind: 'supervision' })
-			: openPanel === 'team'
-				? channelId({ kind: 'team' })
+			: openPanel === 'team' || openPanel === 'supervision-history'
+				? channelId({ kind: openPanel })
 				: openPanel === 'thread' && activeThreadRootId
 					? activeThreadRootId
 					: undefined;
@@ -2824,7 +2928,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		reportShownChannel(
 			openPanel === 'thread' && activeThreadRootId
 				? { kind: 'thread', rootId: activeThreadRootId }
-				: openPanel === 'supervision' || openPanel === 'team'
+				: openPanel && openPanel !== 'addon' && openPanel !== 'thread'
 					? { kind: openPanel }
 					: null
 		);
@@ -2864,10 +2968,17 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			},
 			{ replace: true }
 		);
-		// messages / supervisionMessages / openPanel are the retry triggers:
+		// The message lists and openPanel are the retry triggers:
 		// they change when the bubble may have appeared.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [routeAt, messages, supervisionMessages, openPanel, navigate]);
+	}, [
+		routeAt,
+		messages,
+		supervisionMessages,
+		supervisionHistory.messages,
+		openPanel,
+		navigate
+	]);
 
 	// No param on entry: reopen the last channel of this session; a
 	// remembered close stays closed; nothing remembered → the side room
@@ -3229,6 +3340,14 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 				lastMessage: lastMessageOf(teamMessages)
 			});
 		}
+		if (hasSupervisionHistory) {
+			sideRooms.push({
+				id: channelId({ kind: 'supervision-history' }),
+				kind: 'supervision-history' as const,
+				label: translate('supervision.history.title'),
+				lastMessage: lastMessageOf(supervisionHistory.messages)
+			});
+		}
 		return [...threads, ...sideRooms];
 	}, [
 		isThreadsEnabled,
@@ -3243,6 +3362,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		teamChannelTitle,
 		teamUnreadCount,
 		teamMessages,
+		hasSupervisionHistory,
+		supervisionHistory.messages,
 		lastMessageOf,
 		translate
 	]);
@@ -3398,6 +3519,36 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		supervisors: sessionSupervisors,
 		marker: supervisionMarker,
 		self: supervisionPeopleSelf
+	});
+	// FE#2974: the ended supervisions name their people the same way.
+	const supervisionHistoryAuthors = useMemo(
+		() =>
+			Array.from(
+				new Set(
+					supervisionHistory.messages.flatMap(
+						({ userId, callLifecycle: call }) => [
+							userId,
+							call?.actorUserId,
+							...(call?.participants ?? []).map(
+								(participant) => participant.userId
+							)
+						]
+					)
+				)
+			).filter(
+				(userId): userId is string =>
+					Boolean(userId) && !isMyMessageMatrix(userId)
+			),
+		[supervisionHistory.messages, isMyMessageMatrix]
+	);
+	const supervisionHistoryPeople = useSupervisionPeople({
+		enabled: hasSupervisionHistory && openPanel === 'supervision-history',
+		agencyId: activeSession.item?.agencyId,
+		consultant: supervisionPeopleConsultant,
+		supervisors: sessionSupervisors,
+		marker: supervisionMarker,
+		self: supervisionPeopleSelf,
+		formerAuthors: supervisionHistoryAuthors
 	});
 	const supervisionParticipants = useMemo(
 		() =>
@@ -3725,16 +3876,29 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const supervisionPanelContextValue = useMemo<SupervisionPanelContextValue>(
 		() => ({
 			visible: isSupervisionPanelViewer,
-			available: hasSupervisionSideRoom,
-			isExpanded: openPanel === 'supervision',
+			available: hasSupervisionSideRoom || hasSupervisionHistory,
+			isExpanded:
+				openPanel === 'supervision' ||
+				(!hasSupervisionSideRoom &&
+					openPanel === 'supervision-history'),
 			unreadCount: supervisionUnreadCount,
-			expand: () => openChannel({ kind: 'supervision' }, 'header'),
+			expand: () =>
+				openChannel(
+					{
+						kind:
+							hasSupervisionSideRoom || !hasSupervisionHistory
+								? 'supervision'
+								: 'supervision-history'
+					},
+					'header'
+				),
 			collapse: closeChannel,
 			teamExpanded: openPanel === 'team'
 		}),
 		[
 			isSupervisionPanelViewer,
 			hasSupervisionSideRoom,
+			hasSupervisionHistory,
 			openPanel,
 			supervisionUnreadCount,
 			openChannel,
@@ -3829,6 +3993,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		isRejectedSession,
 		isReadOnlyViewer,
 		isReadOnlyLiveChat: isReadOnlyLiveChat(activeSession),
+		isDeletionLocked,
+		isGuestExpired,
 		canWriteThreads,
 		canReplyToPassages:
 			canWriteThreads &&
@@ -4048,6 +4214,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 	const mainComposerShown =
 		!shouldShowGroupConsentGate &&
 		!isRejectedSession &&
+		!isGuestExpired &&
 		!isFinishedLiveChatOfLastingAccount &&
 		!guestLiveChatEnd &&
 		areRobotMessagesComplete &&
@@ -4323,7 +4490,10 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 					   M3Dialog's body. */
 					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
 					tabIndex={0}
-					onScroll={(e) => handleScroll(e)}
+					onScroll={(e) => {
+						trackReader(e.currentTarget);
+						loadEarlierMessagesAfterScroll();
+					}}
 					onWheel={loadEarlierMessages}
 					onDragEnter={onDragEnter}
 				>
@@ -4380,6 +4550,16 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							<EncryptionBanner />
 						</div>
 					)}
+					{pendingDeletion &&
+						(isConsultantUser ||
+							pendingDeletion.kind === 'circle') && (
+							<PendingDeletionNotice
+								pending={pendingDeletion}
+								name={resolveAssignedAskerDisplayName(
+									activeSession.user
+								)}
+							/>
+						)}
 					{!blocksConversation && (untilXS || enlargedText) && (
 						<KeyBackupRecoveryNoticeSlot />
 					)}
@@ -4870,7 +5050,22 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						</div>
 					)}
 
-				{isCoAccessViewer && (
+				{pendingDeletion && (
+					<DeletionLockedComposerNotice
+						pending={pendingDeletion}
+						viewer={isConsultantUser ? 'counsellor' : 'seeker'}
+						sessionId={activeSession.item?.id}
+						onUndone={async () => {
+							await reloadActiveSession?.();
+						}}
+					/>
+				)}
+				{/* A co-access or Teamberatung reader keeps their own notice. */}
+				{isGuestExpired &&
+					!pendingDeletion &&
+					!isCoAccessViewer &&
+					!isTeamReader && <GuestAccessExpiredNotice />}
+				{isCoAccessViewer && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						expiresAt={props.caseHandoverStatus?.expiresAt}
 						sessionId={activeSession.item?.id}
@@ -4878,7 +5073,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						onStatusChange={props.onCaseHandoverStatusChange}
 					/>
 				)}
-				{isTeamReader && (
+				{isTeamReader && !pendingDeletion && (
 					<CaseHandoverReadOnlyNotice
 						sessionId={activeSession.item?.id}
 						ownerName={pickDisplayOrUsername(
@@ -4899,6 +5094,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 						</div>
 					)}
 				{!isRejectedSession &&
+					!isDeletionLocked &&
+					!isGuestExpired &&
 					!isFinishedLiveChatOfLastingAccount &&
 					!guestLiveChatEnd &&
 					canRenderClientComposer({
@@ -5799,6 +5996,30 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 			/>
 		) : null;
 
+	const supervisionHistoryPanel =
+		openPanel === 'supervision-history' ? (
+			<SupervisionHistoryPanel
+				variant={panelVariant}
+				className={`chatStage__panel--${panelVariant}`}
+				failed={supervisionHistory.failed}
+				incomplete={supervisionHistory.incomplete}
+				onRetry={supervisionHistory.retry}
+				people={supervisionHistoryPeople}
+				headerNav={panelHeaderNav}
+				switcher={phoneBackFab}
+				timeline={{
+					messages: supervisionHistory.messages,
+					clientName: clientDisplayName,
+					askerMatrixUserIdFor,
+					isMyMessage: isMyMessageMatrix,
+					handleDecryptionErrors,
+					handleDecryptionSuccess,
+					e2eeParams,
+					decryptionFailures
+				}}
+			/>
+		) : null;
+
 	// Teamberatung (Frank, 09.09.): "eins zu eins diese Gruppen genau wie bei
 	// der Supervision … nur steht dann einfach Teamberatung". Same organism,
 	// same header nav, same composer — its own room, words and members.
@@ -6049,7 +6270,11 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		) : null;
 
 	const sidePanel =
-		threadPanel ?? supervisionPanel ?? teamPanel ?? addonPanel;
+		threadPanel ??
+		supervisionPanel ??
+		supervisionHistoryPanel ??
+		teamPanel ??
+		addonPanel;
 
 	// Desktop: the panel joins the card (`.chatStage__card--split`) behind
 	// the real `ResizableHandle` (T2). Phone: the panel fills the screen

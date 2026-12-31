@@ -116,6 +116,21 @@ describe('authoritative counselling failure explanations', () => {
 		}
 	);
 
+	it('names a centre without its own legal texts as blocked (#3068)', () => {
+		const response = new Response('', {
+			status: 403,
+			headers: { 'X-Reason': 'CENTRE_LEGAL_TEXTS_MISSING' }
+		});
+		expect(getCounsellingDpaFailure(response)).toEqual({
+			key: 'counselling.legalTexts.blocked',
+			retryable: false
+		});
+		// Reported by reportCentreLegalBlock, never by the legacy toast.
+		expect(
+			getCounsellingDpaNotification(response, (key) => key)
+		).toBeNull();
+	});
+
 	it('does not convert ordinary errors into legal failures', () => {
 		expect(
 			getCounsellingDpaFailure(new Error('connection lost'))

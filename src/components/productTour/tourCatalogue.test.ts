@@ -37,9 +37,7 @@ describe('audienceForUser', () => {
 		expect(audienceForUser(user(['AUTHORIZATION_USER_DEFAULT']))).toBe(
 			'asker'
 		);
-		expect(
-			audienceForUser(user(['AUTHORIZATION_ANONYMOUS_DEFAULT']))
-		).toBeNull();
+		expect(audienceForUser(user(['AUTHORIZATION_UNKNOWN']))).toBeNull();
 		expect(audienceForUser(undefined)).toBeNull();
 	});
 });

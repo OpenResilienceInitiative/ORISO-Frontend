@@ -20,8 +20,6 @@ export const registerMatrixUser = async (
 	registrationData: MatrixRegistrationData
 ): Promise<MatrixRegistrationResult> => {
 	try {
-		// console.log("🔧 Attempting Matrix registration for user:", registrationData.username);
-
 		const homeserverUrl = getMatrixHomeserverUrl();
 		if (!homeserverUrl) {
 			return {
@@ -49,8 +47,6 @@ export const registerMatrixUser = async (
 			} as any
 		);
 
-		// console.log("✅ Matrix registration successful:", response);
-
 		return {
 			success: true,
 			userId: response.user_id,
@@ -58,11 +54,8 @@ export const registerMatrixUser = async (
 			deviceId: response.device_id
 		};
 	} catch (error: any) {
-		// console.error("❌ Matrix registration failed:", error);
-
 		// If user already exists, try to login instead
 		if (error.errcode === 'M_USER_IN_USE') {
-			// console.log("🔄 User exists, attempting login instead...");
 			try {
 				const loginResult = await loginMatrixUser(
 					registrationData.username,
@@ -89,8 +82,6 @@ export const loginMatrixUser = async (
 	password: string
 ): Promise<MatrixRegistrationResult> => {
 	try {
-		// console.log("🔧 Attempting Matrix login for user:", username);
-
 		const homeserverUrl = getMatrixHomeserverUrl();
 		if (!homeserverUrl) {
 			return {
@@ -105,13 +96,10 @@ export const loginMatrixUser = async (
 			logger: getMatrixClientLogger()
 		});
 
-		// Login user
 		const response = await client.login('m.login.password', {
 			user: username,
 			password: password
 		});
-
-		// console.log("✅ Matrix login successful:", response);
 
 		return {
 			success: true,
@@ -120,8 +108,6 @@ export const loginMatrixUser = async (
 			deviceId: response.device_id
 		};
 	} catch (error: any) {
-		// console.error("❌ Matrix login failed:", error);
-
 		return {
 			success: false,
 			error: error.message || 'Login failed'

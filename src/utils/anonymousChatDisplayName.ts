@@ -14,8 +14,8 @@ const LEGACY_GUEST_LOGIN = /^(?:Anonymous-|anon_)/;
  * that should not be shown when a better name exists.
  *
  * LABEL ONLY. This never says whether a person is an anonymous guest — that
- * is the session's registration type or the ANONYMOUS authority
- * (ORISO-Frontend#2347). It is the one place in src/ allowed to look at the
+ * is the session's registration type (`getModality`) or `isLiveChatGuest`
+ * (ORISO-Frontend#2347, #3081). It is the one place in src/ allowed to look at the
  * prefix; see scripts/contracts/guest-prefix-allowlist.txt.
  */
 export const isLegacyGuestLoginLabel = (label?: string | null): boolean =>

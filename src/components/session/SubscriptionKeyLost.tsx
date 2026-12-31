@@ -24,7 +24,7 @@ export const SubscriptionKeyLost = () => {
 		})
 			.then(reloadActiveSession)
 			.catch((e) => {
-				/* console.error(e); */
+				// Not reported: the failure is ignored here.
 			});
 	}, [activeSession.rid, reloadActiveSession]);
 

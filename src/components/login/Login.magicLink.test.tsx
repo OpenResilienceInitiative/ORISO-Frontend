@@ -22,8 +22,17 @@ import { apiPatchUserData } from '../../api/apiPatchUserData';
 import { autoLogin, redirectToApp } from '../registration/autoLogin';
 import { setAppConfig } from '../../utils/appConfig';
 import { Login } from './Login';
+import { setTokens } from '../auth/auth';
+import { acceptProtectedGrant } from '../sessionCookie/accessSessionCookie';
 import { apiConsumeMagicLinkLogin } from '../../api/apiConsumeMagicLinkLogin';
 import { resetLoginHandoverForTests } from '../app/loginHandover';
+
+vi.mock('../sessionCookie/accessSessionCookie', async (importOriginal) => ({
+	...(await importOriginal<
+		typeof import('../sessionCookie/accessSessionCookie')
+	>()),
+	acceptProtectedGrant: vi.fn()
+}));
 
 /*
  * ADR-047: every sign-in is a fresh "later visit" for the advice-seeker 2FA
@@ -123,9 +132,37 @@ beforeEach(() => {
 	resetLoginHandoverForTests();
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 describe('Login with a magic link (ADR-047)', () => {
+	it('does not publish the magic-link grant to cookies or enter the app while confirmation is pending', async () => {
+		vi.stubGlobal('__ORISO_RUNTIME_CONFIG__', {
+			REACT_APP_SESSION_MODE: 'active'
+		});
+		vi.mocked(setTokens).mockClear();
+		vi.mocked(apiConsumeMagicLinkLogin).mockResolvedValue({
+			access_token: 'magic-access',
+			expires_in: 300,
+			refresh_token: 'magic-refresh',
+			refresh_expires_in: 600
+		});
+		const reloadUserData = vi.fn(() => new Promise(() => undefined));
+		vi.mocked(acceptProtectedGrant).mockResolvedValueOnce(false);
+		openMagicLink(reloadUserData);
+		await waitFor(() =>
+			expect(acceptProtectedGrant).toHaveBeenCalledWith(
+				'magic-access',
+				'magic-refresh',
+				expect.any(Function)
+			)
+		);
+		expect(setTokens).not.toHaveBeenCalled();
+		expect(reloadUserData).not.toHaveBeenCalled();
+	});
+
 	it('starts a fresh sign-in for the 2FA recommendation', async () => {
 		window.localStorage.setItem(ENQUIRY_MARKER, '1');
 		window.localStorage.setItem(DISMISSAL, '1');
