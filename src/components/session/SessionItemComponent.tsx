@@ -2681,6 +2681,23 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		[activeSessionIdentity, handleRetrySettled]
 	);
 
+	const mainFailedSends = failedSends.filter((failed) =>
+		failedSendBelongsTo(failed, {
+			kind: 'main',
+			clientRoomId: resolvedMatrixRoomId
+		})
+	);
+	// The card is added below the newest message: bring it into view like any
+	// own message (the side panels do this in `useTimelineFollow`).
+	const mainFailedSendCount = mainFailedSends.length;
+	const previousMainFailedSendCount = useRef(0);
+	useEffect(() => {
+		if (mainFailedSendCount > previousMainFailedSendCount.current) {
+			scrollToEnd(0, true);
+		}
+		previousMainFailedSendCount.current = mainFailedSendCount;
+	}, [mainFailedSendCount]);
+
 	// Drop stale failure cards when the conversation changes.
 	useEffect(() => {
 		setFailedSends([]);
@@ -4834,64 +4851,57 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							)}
 							{/* "Sending message failed" cards for sends that never
 						    reached the server (Figma 7086-57415). */}
-							{failedSends
-								.filter((failed) =>
-									failedSendBelongsTo(failed, {
-										kind: 'main'
-									})
-								)
-								.map((failed) => (
-									<FailedSendTimelineEntry
-										key={failed.id}
-										failed={failed}
-										messageProps={{
-											clientName:
-												getContact(activeSession)
-													?.username ||
-												translate(
-													'sessionList.user.consultantUnknown'
-												),
-											isMyMessage: true,
-											isUserBanned: false,
-											handleDecryptionErrors,
-											handleDecryptionSuccess,
-											e2eeParams: {
-												key,
-												keyID,
-												encrypted,
-												subscriptionKeyLost
-											},
-											renderMode: 'main',
-											threadsEnabled: false,
-											forceShow: true,
-											displayName:
-												userData?.displayName ||
-												userData?.userName ||
-												'',
-											username: userData?.userName || '',
-											userId:
-												userData?.userId ||
-												userData?.userName ||
-												'local-user',
-											isNotRead: false,
-											t: null,
-											rid: resolvedMatrixRoomId || ''
-										}}
-										onRetry={handleRetryFailedSend}
-										retryPending={
-											retryRequest?.failedSendId ===
-											failed.id
-										}
-										retryDisabled={
-											!clientRoomActions.retry ||
-											Boolean(
-												retryRequest &&
-													retryRequest.failedSendId !==
-														failed.id
-											)
-										}
-									/>
-								))}
+							{mainFailedSends.map((failed) => (
+								<FailedSendTimelineEntry
+									key={failed.id}
+									failed={failed}
+									messageProps={{
+										clientName:
+											getContact(activeSession)
+												?.username ||
+											translate(
+												'sessionList.user.consultantUnknown'
+											),
+										isMyMessage: true,
+										isUserBanned: false,
+										handleDecryptionErrors,
+										handleDecryptionSuccess,
+										e2eeParams: {
+											key,
+											keyID,
+											encrypted,
+											subscriptionKeyLost
+										},
+										renderMode: 'main',
+										threadsEnabled: false,
+										forceShow: true,
+										displayName:
+											userData?.displayName ||
+											userData?.userName ||
+											'',
+										username: userData?.userName || '',
+										userId:
+											userData?.userId ||
+											userData?.userName ||
+											'local-user',
+										isNotRead: false,
+										t: null,
+										rid: resolvedMatrixRoomId || ''
+									}}
+									onRetry={handleRetryFailedSend}
+									retryPending={
+										retryRequest?.failedSendId === failed.id
+									}
+									retryDisabled={
+										!clientRoomActions.retry ||
+										Boolean(
+											retryRequest &&
+												retryRequest.failedSendId !==
+													failed.id
+										)
+									}
+								/>
+							))}
 							{shouldShowInlineTypingIndicator && (
 								<InlineTypingIndicator
 									name={primaryTypingUser.name}
@@ -5165,7 +5175,9 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 												failedSendBelongsTo(
 													retryRequest,
 													{
-														kind: 'main'
+														kind: 'main',
+														clientRoomId:
+															resolvedMatrixRoomId
 													}
 												)
 													? retryRequest
@@ -5634,7 +5646,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							.filter((failed) =>
 								failedSendBelongsTo(failed, {
 									kind: 'thread',
-									rootId: activeThreadRootId
+									rootId: activeThreadRootId,
+									clientRoomId: resolvedMatrixRoomId
 								})
 							)
 							.map((failed) => (
@@ -5695,7 +5708,8 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 								retryRequest &&
 								failedSendBelongsTo(retryRequest, {
 									kind: 'thread',
-									rootId: activeThreadRootId
+									rootId: activeThreadRootId,
+									clientRoomId: resolvedMatrixRoomId
 								})
 									? retryRequest
 									: null

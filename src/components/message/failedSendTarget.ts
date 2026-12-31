@@ -6,14 +6,26 @@
  */
 export interface FailedSendTargetFields {
 	threadRootId?: string | null;
-	/** The room the composer was told to send to; empty = the session's own room. */
+	/**
+	 * The room the composer sent to. It names the client room for the main chat
+	 * and its threads too, so a retry stays on that room; empty = client room.
+	 */
 	targetRoomId?: string | null;
 }
 
 export type FailedSendTarget =
-	| { kind: 'main' }
-	| { kind: 'thread'; rootId: string }
+	| { kind: 'main'; clientRoomId: string | null | undefined }
+	| {
+			kind: 'thread';
+			rootId: string;
+			clientRoomId: string | null | undefined;
+	  }
 	| { kind: 'room'; roomId: string };
+
+const isClientRoom = (
+	targetRoomId: string | null,
+	clientRoomId: string | null | undefined
+): boolean => !targetRoomId || targetRoomId === clientRoomId;
 
 export const failedSendBelongsTo = (
 	failed: FailedSendTargetFields,
@@ -23,9 +35,14 @@ export const failedSendBelongsTo = (
 	const targetRoomId = failed.targetRoomId || null;
 	switch (target.kind) {
 		case 'main':
-			return !threadRootId && !targetRoomId;
+			return (
+				!threadRootId && isClientRoom(targetRoomId, target.clientRoomId)
+			);
 		case 'thread':
-			return !targetRoomId && threadRootId === target.rootId;
+			return (
+				threadRootId === target.rootId &&
+				isClientRoom(targetRoomId, target.clientRoomId)
+			);
 		case 'room':
 			return targetRoomId === target.roomId;
 		default:
