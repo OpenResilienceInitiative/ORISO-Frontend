@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
 	apiPostRestoreAccount,
@@ -29,6 +29,8 @@ export interface AccountRestoreOfferProps {
 	otp?: string;
 	/** The login itself is busy; nothing can be started meanwhile. */
 	disabled?: boolean;
+	/** The login attempt that offered this restore still owns the form. */
+	isCurrent?: () => boolean;
 	/** The deletion is ended; the caller logs the person in. */
 	onRestored: () => void;
 	/** The account has a second factor; the caller shows its code field. */
@@ -53,6 +55,7 @@ export const AccountRestoreOffer = ({
 	password,
 	otp,
 	disabled = false,
+	isCurrent = () => true,
 	onRestored,
 	onSecondFactorRequired,
 	restoreAccount = apiPostRestoreAccount
@@ -60,6 +63,13 @@ export const AccountRestoreOffer = ({
 	const { t: translate } = useTranslation();
 	const [busy, setBusy] = useState(false);
 	const [refusal, setRefusal] = useState<Refusal | null>(null);
+	const mounted = useRef(false);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 
 	const restore = () => {
 		if (busy || disabled || !username || !password) return;
@@ -67,6 +77,7 @@ export const AccountRestoreOffer = ({
 		setRefusal(null);
 		void restoreAccount(username, password, otp || undefined).then(
 			(outcome) => {
+				if (!mounted.current || !isCurrent()) return;
 				setBusy(false);
 				if (outcome === 'restored') {
 					onRestored();

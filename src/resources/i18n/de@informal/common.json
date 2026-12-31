@@ -2630,10 +2630,8 @@
 			"failed": {
 				"accountRestore": {
 					"offer": "Hast du dein Konto selbst gelöscht? Solange die Löschfrist läuft, kannst du es mit deinem Passwort wiederherstellen.",
-					"action": "Konto wiederherstellen",
 					"busy": "Dein Konto wird wiederhergestellt …",
 					"secondFactorRequired": "Dein Konto ist mit einem zweiten Faktor geschützt. Bitte gib oben den Code ein und wähle erneut „Konto wiederherstellen“.",
-					"rejected": "Das Konto konnte nicht wiederhergestellt werden. Entweder ist die Löschfrist abgelaufen, oder Benutzername, Passwort oder Code stimmen nicht.",
 					"tooManyAttempts": "Zu viele Versuche. Bitte versuche es später erneut.",
 					"unavailable": "Die Wiederherstellung ist derzeit nicht möglich. Bitte versuche es in einigen Minuten erneut."
 				},

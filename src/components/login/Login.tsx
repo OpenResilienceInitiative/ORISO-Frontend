@@ -192,12 +192,16 @@ export const Login = () => {
 	);
 	const [otp, setOtp] = useState<string>('');
 	const [isOtpRequired, setIsOtpRequired] = useState<boolean>(false);
+	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
+		TWO_FACTOR_TYPES.NONE
+	);
 	const [showLoginError, setShowLoginError] = useState<string>('');
 	/* #3064: the last login was refused because the account is deleted. The
 	   person may have deleted it themselves and can then take that back. The
 	   offer belongs to the user name and password it was made for: typing
 	   another one takes it away. */
 	const [accountRestoreFor, setAccountRestoreFor] = useState<{
+		attempt: number;
 		username: string;
 		password: string;
 	} | null>(null);
@@ -323,6 +327,7 @@ export const Login = () => {
 	useEffect(() => {
 		setOtp('');
 		setIsOtpRequired(false);
+		setTwoFactorType(TWO_FACTOR_TYPES.NONE);
 	}, [username]);
 
 	useEffect(() => {
@@ -331,9 +336,6 @@ export const Login = () => {
 		}
 	}, [featureToolsEnabled, gcid]);
 
-	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
-		TWO_FACTOR_TYPES.NONE
-	);
 	// Every e-mail challenge from a password submit mailed a code; the resend
 	// link restarts its wait for it (keyed by `id`). #1338
 	const [emailCodeChallenge, setEmailCodeChallenge] = useState<{
@@ -347,12 +349,14 @@ export const Login = () => {
 		// Typing the name is the earliest sign of a sign-in: fetch the app's
 		// code now, at the lowest priority, without running it (#2774).
 		prefetchAppChunks();
+		setAccountRestoreFor(null);
 		setUsername(event.target.value);
 		setShowMagicLinkError('');
 		setMagicLinkSentToUsername('');
 	};
 
 	const handlePasswordChange = (event) => {
+		setAccountRestoreFor(null);
 		setPassword(event.target.value);
 	};
 
@@ -602,6 +606,7 @@ export const Login = () => {
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
 		let ownsSignIn = isLatestAttempt;
+		setAccountRestoreFor(null);
 		const handleAutoLoginFailure = (
 			error: unknown
 		): LoginErrorResolution | null => {
@@ -628,7 +633,7 @@ export const Login = () => {
 			setAccountRestoreFor(
 				resolution.kind === 'message' &&
 					resolution.outcome === 'account_disabled'
-					? { username, password }
+					? { attempt, username, password }
 					: null
 			);
 			if (resolution.kind === 'message') {
@@ -1225,8 +1230,13 @@ export const Login = () => {
 								className="loginForm__error"
 							/>
 						)}
-						{offerAccountRestore && (
+						{offerAccountRestore && accountRestoreFor && (
 							<AccountRestoreOffer
+								key={accountRestoreFor.attempt}
+								isCurrent={() =>
+									accountRestoreFor.attempt ===
+									loginAttemptRef.current
+								}
 								username={username}
 								password={password}
 								otp={isOtpRequired ? otp : undefined}

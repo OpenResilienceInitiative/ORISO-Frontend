@@ -223,6 +223,59 @@ describe('Login: taking an account deletion back (#3064)', () => {
 		expect(offer()).toBeTruthy();
 	});
 
+	it.each(['#username', '#passwordInput'])(
+		'ignores a late restore success after editing %s',
+		async (selector) => {
+			const { container } = await loginRefusedWith(
+				refusal('Account disabled')
+			);
+			let finish!: () => void;
+			vi.mocked(apiPostRestoreAccount).mockReturnValueOnce(
+				new Promise((resolve) => {
+					finish = () => resolve('restored');
+				})
+			);
+			fireEvent.click(restoreButton());
+			type(container, selector, 'changed');
+			type(
+				container,
+				selector,
+				selector === '#username' ? 'anna' : 'secret'
+			);
+			finish();
+			await flush();
+			expect(autoLogin).toHaveBeenCalledTimes(1);
+			expect(offer()).toBeNull();
+		}
+	);
+
+	it('ignores a late restore challenge after another login attempt', async () => {
+		const { container } = await loginRefusedWith(
+			refusal('Account disabled')
+		);
+		let finish!: () => void;
+		vi.mocked(apiPostRestoreAccount).mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = () => resolve('secondFactorRequired');
+			})
+		);
+		fireEvent.click(restoreButton());
+		vi.mocked(autoLogin).mockRejectedValueOnce(refusal('Account disabled'));
+		fireEvent.keyUp(container.querySelector('#passwordInput')!, {
+			key: 'Enter'
+		});
+		await flush();
+		expect(autoLogin).toHaveBeenCalledTimes(2);
+		finish();
+		await flush();
+		expect(
+			container.querySelector('#otp')?.closest('[inert]')
+		).toBeTruthy();
+		expect(
+			screen.queryByText(ACCOUNT_RESTORE_KEYS.secondFactorRequired)
+		).toBeNull();
+	});
+
 	it('takes the offer away when another user name or password is typed', async () => {
 		const { container } = await loginRefusedWith(
 			refusal('Account disabled')
