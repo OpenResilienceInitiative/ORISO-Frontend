@@ -6,8 +6,9 @@ const path = require('path');
  *
  * Order matters:
  *  1. config.js — runtime configuration, never cached.
- *  2. /static — content-hashed build output. Served with day-long caching,
- *     and a miss is a HARD 404 (see below), never the SPA shell.
+ *  2. /static — build output. js, css and media are named by content hash and
+ *     cached for a year; the rest (avatar SVGs) for a day. A miss is a HARD
+ *     404 (see below), never the SPA shell.
  *  3. Extension routes — root-level assets (favicon, logos, fonts).
  *  4. Root serve-static with the SPA shell as index.
  *
@@ -41,6 +42,15 @@ const registerBuildAssetRoutes = async (app, buildPath) => {
 		})
 	);
 
+	for (const dir of ['js', 'css', 'media']) {
+		app.use(
+			`/static/${dir}`,
+			serveStatic(path.join(buildPath, 'static', dir), {
+				maxAge: '1y',
+				immutable: true
+			})
+		);
+	}
 	app.use(
 		'/static',
 		serveStatic(path.join(buildPath, 'static'), { maxAge: '1d' })

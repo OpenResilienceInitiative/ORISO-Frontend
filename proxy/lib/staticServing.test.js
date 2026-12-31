@@ -34,20 +34,53 @@ test.before(() => {
 		path.join(buildPath, 'static', 'js', '354.1d2e3d50.chunk.js'),
 		CHUNK_JS
 	);
+	for (const file of [
+		'css/265.1d2e3d50.css',
+		'media/font.1d2e3d50.woff2',
+		'anon-animals/frog.svg'
+	]) {
+		const target = path.join(buildPath, 'static', file);
+		fs.mkdirSync(path.dirname(target), { recursive: true });
+		fs.writeFileSync(target, 'asset');
+	}
 });
 
 test.after(() => {
 	fs.rmSync(buildPath, { recursive: true, force: true });
 });
 
-test('serves an existing hashed chunk with long-lived caching', async () => {
+test('serves an existing hashed chunk', async () => {
 	const app = await createApp();
 	const response = await request(app).get('/static/js/354.1d2e3d50.chunk.js');
 
 	assert.equal(response.status, 200);
 	assert.equal(response.text, CHUNK_JS);
 	assert.match(response.headers['content-type'], /javascript/);
-	assert.match(response.headers['cache-control'], /max-age=86400/);
+});
+
+test('hashed build files are cached for a year', async () => {
+	const app = await createApp();
+	for (const url of [
+		'/static/js/354.1d2e3d50.chunk.js',
+		'/static/css/265.1d2e3d50.css',
+		'/static/media/font.1d2e3d50.woff2'
+	]) {
+		const response = await request(app).get(url);
+		assert.equal(response.status, 200, url);
+		assert.equal(
+			response.headers['cache-control'],
+			'public, max-age=31536000, immutable',
+			url
+		);
+	}
+});
+
+test('avatar SVGs have no hash in their name and keep one day', async () => {
+	const app = await createApp();
+	const response = await request(app).get('/static/anon-animals/frog.svg');
+
+	assert.equal(response.status, 200);
+	assert.equal(response.headers['cache-control'], 'public, max-age=86400');
 });
 
 /**
