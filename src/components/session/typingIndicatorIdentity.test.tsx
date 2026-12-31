@@ -134,7 +134,24 @@ const activeSession = {
 	}
 } as any;
 
-const renderTyping = (typingUsers: TypingUser[]) =>
+const counsellorViewer = {
+	userId: 'counsellor-1',
+	userName: 'counsellor1',
+	grantedAuthorities: ['AUTHORIZATION_CONSULTANT_DEFAULT'],
+	userRoles: ['CONSULTANT']
+};
+const guestViewer = {
+	userId: 'guest-1',
+	userName: 'kaefer_toni_8086',
+	grantedAuthorities: ['AUTHORIZATION_USER_DEFAULT'],
+	userRoles: ['USER']
+};
+
+const renderTyping = (
+	typingUsers: TypingUser[],
+	viewer: typeof counsellorViewer = counsellorViewer,
+	session: any = activeSession
+) =>
 	render(
 		<MemoryRouter>
 			<NotificationsContext.Provider
@@ -143,14 +160,7 @@ const renderTyping = (typingUsers: TypingUser[]) =>
 				<UserDataContext.Provider
 					value={
 						{
-							userData: {
-								userId: 'counsellor-1',
-								userName: 'counsellor1',
-								grantedAuthorities: [
-									'AUTHORIZATION_CONSULTANT_DEFAULT'
-								],
-								userRoles: ['CONSULTANT']
-							},
+							userData: viewer,
 							setUserData: vi.fn()
 						} as any
 					}
@@ -161,7 +171,7 @@ const renderTyping = (typingUsers: TypingUser[]) =>
 						<ActiveSessionContext.Provider
 							value={
 								{
-									activeSession,
+									activeSession: session,
 									reloadActiveSession: vi.fn()
 								} as any
 							}
@@ -223,5 +233,63 @@ describe('typing indicator identity (#2387)', () => {
 			indicator(container)?.querySelector('.session__inlineTypingLabel')
 				?.textContent
 		).toBe('Counsellor One typingIndicator.singleUser.typing');
+	});
+
+	const label = (container: HTMLElement) =>
+		indicator(container)?.querySelector('.session__inlineTypingLabel')
+			?.textContent;
+
+	// #3161: Matrix only knows the counsellor's login.
+	const withConsultant = (consultant: any) => ({
+		...activeSession,
+		consultant
+	});
+
+	it('never shows the advice seeker the login of the counsellor who is typing', () => {
+		const { container } = renderTyping(
+			[{ userId: COUNSELLOR_ID, name: 'jane.doe_at_example.org' }],
+			guestViewer,
+			withConsultant({
+				id: 'counsellor-1',
+				username: 'jane.doe_at_example.org'
+			})
+		);
+
+		expect(label(container)).toBe(
+			'consultant.assignedLabel typingIndicator.singleUser.typing'
+		);
+		expect(container.innerHTML).not.toContain('jane.doe');
+	});
+
+	it('shows the advice seeker the public display name of the counsellor', () => {
+		const { container } = renderTyping(
+			[{ userId: COUNSELLOR_ID, name: 'counsellor1' }],
+			guestViewer,
+			withConsultant({
+				id: 'counsellor-1',
+				username: 'counsellor1',
+				displayName: 'Sam from the team'
+			})
+		);
+
+		expect(label(container)).toBe(
+			'Sam from the team typingIndicator.singleUser.typing'
+		);
+	});
+
+	it('does not show another counsellor by their login either', () => {
+		const { container } = renderTyping(
+			[
+				{
+					userId: '@colleague7:matrix.example.org',
+					name: 'colleague7'
+				}
+			],
+			guestViewer
+		);
+
+		expect(label(container)).toBe(
+			'consultant.label typingIndicator.singleUser.typing'
+		);
 	});
 });

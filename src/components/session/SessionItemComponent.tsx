@@ -298,6 +298,11 @@ import {
 	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
+import { resolveIncomingConsultantNameForAsker } from '../message/messageNameUtils';
+import {
+	isPublishableCounsellorName,
+	publishableCounsellorTitle
+} from './assignedConsultantLabel';
 import { directAvatarChoice } from '../../utils/sessionAvatarChoice';
 import { counsellorChoiceOf } from '../../utils/avatarChoice';
 import {
@@ -967,31 +972,57 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 		shouldShowRobotMessages && !areRobotMessagesComplete;
 	// The same name and avatar as the person's messages (#2387): Matrix only
 	// knows the login, so the asker's session alias wins over it.
-	const otherTypingUsers = useMemo(
-		() =>
-			(props.typingUsers || []).map((user) => {
-				const isSessionAsker =
-					user.userId === activeSession.item?.askerMatrixUserId;
-				// Like MessageItem's isUserMessage: group members who are not
-				// moderators are advice seekers too.
-				const isAsker =
-					isSessionAsker ||
-					(activeSession.isGroup &&
-						!activeSession.item?.moderators?.includes(user.userId));
-				const choice = activeSession.isGroup
-					? null
-					: directAvatarChoice(user.userId, activeSession);
-				const alias = isSessionAsker
-					? resolveAssignedAskerDisplayName(activeSession.user)
-					: null;
-				return {
-					userId: user.userId,
-					name: alias || user.name,
-					choice: isAsker ? choice : counsellorChoiceOf(choice)
-				};
-			}),
-		[props.typingUsers, activeSession]
-	);
+	// #3161: an advice seeker never reads a counsellor's login. The owner of
+	// the case is named as in the header, anyone else as on their messages.
+	const otherTypingUsers = useMemo(() => {
+		const viewerReadsAsAsker =
+			hasUserAuthority(AUTHORITIES.ASKER_DEFAULT, userData) ||
+			(userData?.userRoles || []).includes('USER');
+		const counsellorTypingName = (user: TypingUser) => {
+			const ownerId = activeSession.item?.consultantMatrixUserId;
+			const isOwner = ownerId
+				? user.userId === ownerId
+				: !activeSession.isGroup;
+			if (isOwner && activeSession.consultant) {
+				return publishableCounsellorTitle(
+					activeSession.consultant,
+					translate
+				);
+			}
+			return resolveIncomingConsultantNameForAsker({
+				senderIsAssignedConsultant: false,
+				isPublishableName: isPublishableCounsellorName,
+				neutralLabel: translate('consultant.label'),
+				matrixDisplayName: user.name,
+				senderMatrixUserId: user.userId
+			}).displayName;
+		};
+		return (props.typingUsers || []).map((user) => {
+			const isSessionAsker =
+				user.userId === activeSession.item?.askerMatrixUserId;
+			// Like MessageItem's isUserMessage: group members who are not
+			// moderators are advice seekers too.
+			const isAsker =
+				isSessionAsker ||
+				(activeSession.isGroup &&
+					!activeSession.item?.moderators?.includes(user.userId));
+			const choice = activeSession.isGroup
+				? null
+				: directAvatarChoice(user.userId, activeSession);
+			const alias = isSessionAsker
+				? resolveAssignedAskerDisplayName(activeSession.user)
+				: null;
+			return {
+				userId: user.userId,
+				name:
+					alias ||
+					(isAsker || !viewerReadsAsAsker
+						? user.name
+						: counsellorTypingName(user)),
+				choice: isAsker ? choice : counsellorChoiceOf(choice)
+			};
+		});
+	}, [props.typingUsers, activeSession, userData, translate]);
 	const shouldShowInlineTypingIndicator = otherTypingUsers.length > 0;
 	const typingIndicatorLabel = useMemo(() => {
 		if (otherTypingUsers.length === 1) {
