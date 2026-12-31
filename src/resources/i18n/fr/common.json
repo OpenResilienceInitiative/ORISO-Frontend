@@ -2036,7 +2036,7 @@
 					"action": "Rétablir le compte",
 					"busy": "Rétablissement de votre compte …",
 					"secondFactorRequired": "Votre compte est protégé par un second facteur. Veuillez saisir le code ci-dessus et choisir à nouveau « Rétablir le compte ».",
-					"rejected": "Le compte n’a pas pu être rétabli. Soit le délai de suppression est écoulé, soit le nom d’utilisateur, le mot de passe ou le code est incorrect.",
+					"rejected": "Le compte n’a pas pu être restauré. Raisons possibles : le délai de suppression est écoulé, le compte n’a pas été supprimé par vous-même, ou le nom d’utilisateur, le mot de passe ou le code est incorrect.",
 					"tooManyAttempts": "Trop de tentatives. Veuillez réessayer plus tard.",
 					"unavailable": "Le rétablissement n’est pas possible pour le moment. Veuillez réessayer dans quelques minutes."
 				},

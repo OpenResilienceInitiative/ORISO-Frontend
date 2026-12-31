@@ -473,6 +473,33 @@ $link-hover-text-decoration: $link-text-decoration !default;
 		}
 	}
 
+	// #3064: "Restore account" is a second, rarer way on. It keeps the size
+	// of the login button but is outlined, so "Login" stays the one filled
+	// button. After the rule above, which fills every button of the form.
+	&__accountRestore .button__item {
+		margin-top: 0;
+		background: transparent;
+		border: 2px solid var(--m3-primary, #a5000a);
+		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+		box-shadow: none;
+
+		&:hover:not(:disabled) {
+			background: color-mix(
+				in srgb,
+				var(--m3-primary, #a5000a) 8%,
+				transparent
+			);
+			box-shadow: none;
+			transform: none;
+		}
+
+		&:disabled {
+			background: transparent;
+			border-color: var(--m3-outline-variant, #c4c7c7);
+			color: var(--m3-on-surface-variant, #444748);
+		}
+	}
+
 	// Row that carries the "Forgot password?" link. It sits BELOW the
 	// registration block: recovery is the exception, registration the
 	// primary path for a new asker, and on phones the registration entry

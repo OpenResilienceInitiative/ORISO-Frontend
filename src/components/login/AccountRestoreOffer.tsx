@@ -48,7 +48,7 @@ export interface AccountRestoreOfferProps {
  *
  * The server does not say why it refuses (it must not reveal anything about
  * an account to someone who does not know its password), so the offer is
- * worded as a question and a refusal names both possible reasons.
+ * worded as a question and a refusal lists the possible reasons.
  */
 export const AccountRestoreOffer = ({
 	username,

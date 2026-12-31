@@ -2036,7 +2036,7 @@
 					"action": "Hesabı geri yükle",
 					"busy": "Hesabınız geri yükleniyor …",
 					"secondFactorRequired": "Hesabınız ikinci bir faktörle korunuyor. Lütfen yukarıya kodu girin ve yeniden “Hesabı geri yükle”yi seçin.",
-					"rejected": "Hesap geri yüklenemedi. Ya silme süresi doldu ya da kullanıcı adı, şifre veya kod doğru değil.",
+					"rejected": "Hesap geri yüklenemedi. Olası nedenler: silme süresi dolmuş olabilir, hesap sizin tarafınızdan silinmemiş olabilir ya da kullanıcı adı, şifre veya kod yanlış olabilir.",
 					"tooManyAttempts": "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.",
 					"unavailable": "Geri yükleme şu anda mümkün değil. Lütfen birkaç dakika sonra tekrar deneyin."
 				},
