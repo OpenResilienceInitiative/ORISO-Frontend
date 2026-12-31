@@ -69,6 +69,12 @@ const registerBuildAssetRoutes = async (app, buildPath) => {
 			.type('txt')
 			.send('Not found');
 	});
+	// A failed read has already set the file's long cache header; without this
+	// the browser could keep the 500 for a year.
+	app.use('/static', (err, req, res, next) => {
+		if (!res.headersSent) res.set('Cache-Control', 'no-store');
+		next(err);
+	});
 
 	app.get(
 		/\.(?:css|js|jpe?g|png|gif|ico|cur|heic|webp|tiff?|mp[34eg]|a(?:ac|vi)|o(?:gg|gv)|flv|wmv)$/,

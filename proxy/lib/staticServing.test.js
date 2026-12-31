@@ -5,6 +5,7 @@ const request = require('supertest');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { Readable } = require('stream');
 
 const {
 	registerBuildAssetRoutes,
@@ -73,6 +74,22 @@ test('hashed build files are cached for a year', async () => {
 			url
 		);
 	}
+});
+
+test('a failed read of a hashed file is not cached', async (t) => {
+	const app = await createApp();
+	app.set('env', 'test'); // keeps Express from logging the expected error
+	t.mock.method(fs, 'createReadStream', () => {
+		const stream = new Readable({ read() {} });
+		process.nextTick(() =>
+			stream.destroy(Object.assign(new Error('busy'), { code: 'EMFILE' }))
+		);
+		return stream;
+	});
+	const response = await request(app).get('/static/js/354.1d2e3d50.chunk.js');
+
+	assert.equal(response.status, 500);
+	assert.equal(response.headers['cache-control'], 'no-store');
 });
 
 test('avatar SVGs have no hash in their name and keep one day', async () => {
