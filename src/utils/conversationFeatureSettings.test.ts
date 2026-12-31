@@ -4,6 +4,7 @@ import {
 	resolveConversationFeatureSettings
 } from './conversationFeatureSettings';
 import { canonicalAgencySettings } from '../test/fixtures/conversationPolicyFixtures';
+import { hasMediaAiScanFeature } from './mediaUploadHelpers';
 
 describe('conversation feature authority', () => {
 	it('uses resolved recommendations without applying a second parent veto', () => {
@@ -162,4 +163,77 @@ it('requires the reserved practice room together with a reserved practice agency
 			agencyId: Number.NEGATIVE_INFINITY
 		})
 	).toBeUndefined();
+});
+
+describe('AI image check without an admin decision (#2976, ADR-019)', () => {
+	const chatTypes = [
+		'anonymous',
+		'oneOnOne',
+		'group',
+		'supervision',
+		'team'
+	] as const;
+	const chatTypesWithCheck = (
+		...args: Parameters<typeof resolveConversationFeatureSettings>
+	) => {
+		const settings = resolveConversationFeatureSettings(...args);
+		return chatTypes.filter((type) =>
+			hasMediaAiScanFeature(settings, type)
+		);
+	};
+
+	it.each([true, false])(
+		'stays off where the agency map is on only by the old default (inherited: %s)',
+		(inherited) => {
+			// What Dev answered: the whole family "on, suggested". `inherited`
+			// is false where the Admin panel had saved the default back.
+			const { permissionPolicies } = canonicalAgencySettings();
+			for (const policy of Object.values(permissionPolicies)) {
+				policy.inherited = inherited;
+			}
+			expect(
+				chatTypesWithCheck(
+					{ featureMediaAiScanEnabled: false },
+					{ permissionPolicies }
+				)
+			).toEqual([]);
+		}
+	);
+
+	it('is on for exactly the chat type an admin switched on', () => {
+		const agency = canonicalAgencySettings({
+			featureMediaAiScanEnabled: false,
+			featureMediaAiScanAnonymousChatsEnabled: false,
+			featureMediaAiScanOneOnOneChatsEnabled: true,
+			featureMediaAiScanGroupChatsEnabled: false,
+			featureMediaAiScanSupervisionChatsEnabled: false,
+			featureMediaAiScanTeamDiscussionsEnabled: false
+		});
+		expect(chatTypesWithCheck({}, agency)).toEqual(['oneOnOne']);
+	});
+
+	it('is off everywhere when the family switch is enforced off', () => {
+		const agency = canonicalAgencySettings();
+		agency.permissionPolicies.featureMediaAiScanEnabled = {
+			value: false,
+			mode: 'ENFORCED',
+			inherited: true
+		};
+		expect(chatTypesWithCheck({}, agency)).toEqual([]);
+	});
+
+	it('reads flat Träger settings by the same rule', () => {
+		expect(
+			chatTypesWithCheck({
+				featureMediaAiScanEnabled: true,
+				featureMediaAiScanOneOnOneChatsEnabled: true
+			})
+		).toEqual([]);
+		expect(
+			chatTypesWithCheck({
+				featureMediaAiScanEnabled: false,
+				featureMediaAiScanOneOnOneChatsEnabled: true
+			})
+		).toEqual(['oneOnOne']);
+	});
 });

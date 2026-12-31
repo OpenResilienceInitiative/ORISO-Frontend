@@ -52,9 +52,7 @@ const deployment = vi.hoisted(() => ({
 }));
 const isCoveredBySenderAiConsent = vi.hoisted(() => vi.fn());
 vi.mock('../../services/mediaAiSenderConsent', async (original) => ({
-	...(await original<
-		typeof import('../../services/mediaAiSenderConsent')
-	>()),
+	...(await original<typeof import('../../services/mediaAiSenderConsent')>()),
 	isCoveredBySenderAiConsent
 }));
 vi.mock('../../resources/scripts/runtimeConfig', async (original) => ({
@@ -188,7 +186,6 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 
 	describe('the sender’s consent decides (product decision, 30 Dec 2026)', () => {
 		const checkOn = {
-			featureMediaAiScanEnabled: true,
 			featureMediaAiScanOneOnOneChatsEnabled: true
 		};
 
@@ -297,18 +294,23 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 	] as const)(
 		'turns it on in a %s room by its own chat-type switch',
 		(conversationType, isGroup, key) => {
-			renderRow(
-				{ featureMediaAiScanEnabled: true, [key]: true },
-				{ conversationType, isGroup }
-			);
+			renderRow({ [key]: true }, { conversationType, isGroup });
 			expect(attachmentProps.last?.aiImageCheckActive).toBe(true);
 		}
 	);
 
+	it('stays off while the agency only answers the old default: nobody is asked for consent', () => {
+		renderRow({
+			featureMediaAiScanEnabled: true,
+			featureMediaAiScanOneOnOneChatsEnabled: true
+		});
+		expect(attachmentProps.last?.aiImageCheckActive).toBe(false);
+		expect(attachmentProps.last?.aiImageCheckUnresolved).toBeUndefined();
+	});
+
 	it('does not borrow another chat type’s switch', () => {
 		renderRow(
 			{
-				featureMediaAiScanEnabled: true,
 				featureMediaAiScanGroupChatsEnabled: true
 			},
 			{ conversationType: 'AGENCY_COUNSELLING' }
@@ -321,15 +323,11 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 		['supervision', 'featureMediaAiScanSupervisionChatsEnabled'],
 		['team', 'featureMediaAiScanTeamDiscussionsEnabled']
 	] as const)('reads the %s side room by its own switch', (sideRoom, key) => {
-		renderRow(
-			{ featureMediaAiScanEnabled: true, [key]: true },
-			{ sideRoom }
-		);
+		renderRow({ [key]: true }, { sideRoom });
 		expect(attachmentProps.last?.aiImageCheckActive).toBe(true);
 		cleanup();
 		renderRow(
 			{
-				featureMediaAiScanEnabled: true,
 				featureMediaAiScanOneOnOneChatsEnabled: true
 			},
 			{ sideRoom }
@@ -340,7 +338,6 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 	it('puts the safety mark next to the delivery ticks from the real outcome', async () => {
 		renderRow(
 			{
-				featureMediaAiScanEnabled: true,
 				featureMediaAiScanOneOnOneChatsEnabled: true
 			},
 			{ encrypted: true }
@@ -388,7 +385,9 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 		});
 
 		it('also waits when the Träger switched the check on but no AI path is set', () => {
-			deployment.tenantSettings = { featureMediaAiScanEnabled: true };
+			deployment.tenantSettings = {
+				featureMediaAiScanOneOnOneChatsEnabled: true
+			};
 			renderRow({}, { policy: { state: 'unavailable', settings: null } });
 
 			expect(attachmentProps.last?.aiImageCheckUnresolved).toBe(
