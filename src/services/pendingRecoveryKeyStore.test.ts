@@ -756,6 +756,15 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		expect(beginRecoverySetup(USER)).toBeTruthy();
 	});
 
+	it('releases the lock when the page goes away before the setup ends', () => {
+		void withRecoverySetupLock(USER, () => new Promise(() => undefined));
+		expect(beginRecoverySetup(USER)).toBeNull();
+
+		window.dispatchEvent(new Event('pagehide'));
+
+		expect(beginRecoverySetup(USER)).toBeTruthy();
+	});
+
 	it('stays silent when localStorage is unavailable', () => {
 		const getItem = vi
 			.spyOn(Storage.prototype, 'getItem')

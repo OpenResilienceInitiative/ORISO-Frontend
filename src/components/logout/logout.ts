@@ -1,5 +1,6 @@
 import { clearLoginRecoveryPassword } from '../../services/loginRecoveryHandoff';
 import { clearDraftAuthSessionCache } from '../../services/draftAuthSession';
+import { waitForKeyUpload } from '../../services/matrixKeyBackupActivation';
 import { clearSecretStorageKeys } from '../../services/matrixKeyBackupService';
 import { clearRecoveryRuntimeState } from '../../services/recoveryReminderState';
 import { apiKeycloakLogout } from '../../api/apiLogoutKeycloak';
@@ -155,8 +156,12 @@ export const logout = async (
 		isRequestInProgress = false;
 		return;
 	}
+	if (hasSession && isCurrentSession()) {
+		const client = getMatrixClientService()?.getClient();
+		if (client) await waitForKeyUpload(client);
+	}
 	// A sibling may have ended this session or signed in again while the
-	// draft handler was pending, before the StorageEvent reaches this tab.
+	// steps above were pending, before the StorageEvent reaches this tab.
 	if (!isCurrentSession()) {
 		isRequestInProgress = false;
 		return null;

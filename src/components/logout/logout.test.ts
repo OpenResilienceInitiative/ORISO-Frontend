@@ -43,11 +43,17 @@ vi.mock('../../utils/eventHandler', () => ({
 	callEventListeners: vi.fn().mockResolvedValue(false),
 	EVENT_SESSION_TEARDOWN: 'session_teardown'
 }));
+const matrix = vi.hoisted(() => ({
+	logout: vi.fn().mockResolvedValue(undefined),
+	getClient: vi.fn(() => ({}))
+}));
 vi.mock('../../services/matrixClientRegistry', () => ({
-	getMatrixClientService: () => ({
-		logout: vi.fn().mockResolvedValue(undefined)
-	}),
+	getMatrixClientService: () => matrix,
 	setMatrixClientServiceRef: vi.fn()
+}));
+const waitForKeyUpload = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('../../services/matrixKeyBackupActivation', () => ({
+	waitForKeyUpload
 }));
 
 const flush = async () => {
@@ -151,6 +157,34 @@ describe('logout storage sweep (#1071)', () => {
 		await flush();
 
 		expect(removeAllCookies).toHaveBeenCalledTimes(1);
+	});
+
+	it('ends the session only once new chat keys are in the backup (#1096)', async () => {
+		const { removeAllCookies } = await import(
+			'../sessionCookie/accessSessionCookie'
+		);
+		let uploaded = () => {};
+		waitForKeyUpload.mockImplementationOnce(
+			() => new Promise<void>((resolve) => (uploaded = resolve))
+		);
+
+		const { logout } = await import('./logout');
+		void logout(false);
+		await flush();
+		expect(matrix.logout).not.toHaveBeenCalled();
+		expect(removeAllCookies).not.toHaveBeenCalled();
+
+		uploaded();
+		await flush();
+		expect(matrix.logout).toHaveBeenCalledTimes(1);
+		expect(removeAllCookies).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not wait for keys once the session is gone (#1096)', async () => {
+		tokens.current = '';
+		const { logout } = await import('./logout');
+		await logout(false);
+		expect(waitForKeyUpload).not.toHaveBeenCalled();
 	});
 
 	it('aborts pre-logout work when its deadline expires', async () => {

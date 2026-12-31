@@ -16,6 +16,7 @@ import {
 import { matrixCallService } from './matrixCallService';
 import { SendRoomWaitOptions, waitForJoinedRoom } from './matrixSendRoomGuard';
 import { buildMatrixCryptoStorePrefix } from './matrixCrypto';
+import { shortenKeyUploadDelay } from './matrixKeyBackupActivation';
 import {
 	canSubmitRustKeysQuery,
 	submitRustKeysQuery
@@ -312,6 +313,7 @@ export class MatrixClientService {
 			throw error;
 		}
 		if (discardCancelledStartup()) return;
+		shortenKeyUploadDelay(client);
 
 		// #438 MSC4153 invisible crypto: once the rust crypto stack is up, share
 		// Megolm keys only with cross-signed devices when the toggle is on.

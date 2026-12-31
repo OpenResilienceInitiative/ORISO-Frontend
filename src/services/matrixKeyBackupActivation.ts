@@ -1,4 +1,5 @@
 import type { MatrixClient } from 'matrix-js-sdk';
+import { withTimeout } from '../utils/promiseTimeout';
 
 /**
  * #2710 gap 4 (new device or browser): make sure this device actually USES
@@ -112,4 +113,64 @@ export const ensureKeyBackupActive = async (
 			errorName: error instanceof Error ? error.name : undefined
 		});
 	}
+};
+
+/** The parts of the SDK's Rust crypto that its public API leaves out. */
+type RustCryptoInternals = {
+	olmMachine?: {
+		roomKeyCounts?: () => Promise<{ total: number; backedUp: number }>;
+	};
+	backupManager?: {
+		constructor: { maxBackupLoopStartDelayMillis?: number };
+	};
+};
+
+const internalsOf = (client: MatrixClient) => {
+	const crypto: unknown = client.getCrypto?.();
+	// SAFETY: every field is optional and is checked before it is used.
+	return crypto as RustCryptoInternals | undefined;
+};
+
+const KEY_UPLOAD_DELAY_MS = 1_000;
+
+/**
+ * The SDK uploads a new room key after a random delay of up to 10 s, meant for
+ * rooms with many clients. Until then only this device has the key.
+ */
+export const shortenKeyUploadDelay = (client: MatrixClient): void => {
+	const manager = internalsOf(client)?.backupManager?.constructor;
+	if (manager?.maxBackupLoopStartDelayMillis !== undefined)
+		manager.maxBackupLoopStartDelayMillis = KEY_UPLOAD_DELAY_MS;
+};
+
+const hasKeysToUpload = async (client: MatrixClient): Promise<boolean> => {
+	const counts = await internalsOf(client)?.olmMachine?.roomKeyCounts?.();
+	return counts !== undefined && counts.backedUp < counts.total;
+};
+
+/** How long a log out waits for keys that are not in the backup yet. */
+export const KEY_UPLOAD_WAIT_MS = 5_000;
+const KEY_UPLOAD_POLL_MS = 250;
+
+/**
+ * #1096: a log out drops this device, so a key that is not in the backup yet
+ * is lost and its messages stay locked at the next sign-in. Never throws.
+ */
+export const waitForKeyUpload = async (client: MatrixClient): Promise<void> => {
+	const deadline = Date.now() + KEY_UPLOAD_WAIT_MS;
+	const uploaded = async () => {
+		while (Date.now() < deadline && (await hasKeysToUpload(client))) {
+			// Right after a sign-in the backup may still be locked: keep trying.
+			const backup = await ensureKeyBackupActive(client);
+			if (backup === 'no-server-backup' || backup === 'untrusted') return;
+			await new Promise((resolve) =>
+				setTimeout(resolve, KEY_UPLOAD_POLL_MS)
+			);
+		}
+	};
+	await withTimeout(
+		uploaded(),
+		KEY_UPLOAD_WAIT_MS,
+		'Key upload timed out'
+	).catch(() => undefined);
 };
