@@ -2,12 +2,30 @@ import { FetchErrorWithOptions, FETCH_ERRORS } from '../../api';
 import { endpoints } from '../../resources/scripts/endpoints';
 import { LoginData } from '../registration/autoLogin';
 
+/** As long as every other API request waits (`fetchData`). */
+const TOKEN_TIMEOUT_MS = 30_000;
+
 export const getKeycloakAccessToken = (
 	username: string,
 	password: string,
 	otp?: string
 ): Promise<LoginData> =>
 	new Promise((resolve, reject) => {
+		const controller = new AbortController();
+		// Covers the body too. Rejects itself, so it does not depend on the
+		// browser failing the aborted request.
+		const deadline = setTimeout(() => {
+			reject(new Error('keycloakLogin'));
+			controller.abort();
+		}, TOKEN_TIMEOUT_MS);
+		const settle =
+			<T>(end: (value: T) => void) =>
+			(value: T) => {
+				clearTimeout(deadline);
+				end(value);
+			};
+		const succeed = settle(resolve);
+		const fail = settle(reject);
 		const data = `username=${username}&password=${password}${
 			otp ? `&otp=${otp}` : ``
 		}&client_id=app&grant_type=password`;
@@ -22,7 +40,8 @@ export const getKeycloakAccessToken = (
 			// stale browser auth cookies to Keycloak's token endpoint.
 			credentials: 'omit',
 			redirect: 'error',
-			body: data
+			body: data,
+			signal: controller.signal
 		});
 
 		fetch(req)
@@ -31,28 +50,30 @@ export const getKeycloakAccessToken = (
 					response
 						.json()
 						.then((data) => {
-							resolve(data);
+							succeed(data);
 						})
 						.catch((jsonError) => {
-							reject(
+							fail(
 								new Error(
 									'Failed to parse Keycloak response JSON'
 								)
 							);
 						});
 				} else if (response.status === 400) {
-					response.json().then((data) => {
-						reject(
-							new FetchErrorWithOptions(
-								FETCH_ERRORS.BAD_REQUEST,
-								{
-									data
-								}
-							)
-						);
-					});
+					// A proxy may answer 400 with HTML.
+					response
+						.json()
+						.catch(() => ({}))
+						.then((data) => {
+							fail(
+								new FetchErrorWithOptions(
+									FETCH_ERRORS.BAD_REQUEST,
+									{ data }
+								)
+							);
+						});
 				} else if (response.status === 401) {
-					reject(new Error(FETCH_ERRORS.UNAUTHORIZED));
+					fail(new Error(FETCH_ERRORS.UNAUTHORIZED));
 				} else if (response.status === 429) {
 					// Keycloak refuses further codes or attempts for now (#1338).
 					// Its code limit sends the challenge with the 429; an ingress
@@ -61,7 +82,7 @@ export const getKeycloakAccessToken = (
 						.then(() => response.json())
 						.catch(() => ({}))
 						.then((data) => {
-							reject(
+							fail(
 								new FetchErrorWithOptions(
 									FETCH_ERRORS.TOO_MANY_REQUESTS,
 									{ data }
@@ -69,10 +90,10 @@ export const getKeycloakAccessToken = (
 							);
 						});
 				} else {
-					reject(new Error(`Unexpected status: ${response.status}`));
+					fail(new Error(`Unexpected status: ${response.status}`));
 				}
 			})
 			.catch((error) => {
-				reject(new Error('keycloakLogin'));
+				fail(new Error('keycloakLogin'));
 			});
 	});
