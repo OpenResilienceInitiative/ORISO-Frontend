@@ -55,10 +55,27 @@ const confirmWithPassword = async (dialog: Dialog) => {
 		dialog.getByLabelText(/passw/i),
 		'placeholder-password'
 	);
-	await userEvent.click(dialog.getByTestId('delete-account-confirm'));
+	const confirm = dialog.getByTestId('delete-account-confirm');
+	// Only once the server has named the window.
+	await waitFor(() => expect(confirm).toBeEnabled());
+	await userEvent.click(confirm);
 };
 
 const accepted = () => Promise.resolve(new Response(null, { status: 200 }));
+
+/** What `GET /users/deletion-windows` answers for this story. */
+const windows = (body: Record<string, string>) => () =>
+	Promise.resolve(
+		new Response(JSON.stringify(body), {
+			status: 200,
+			headers: { 'Content-Type': 'application/json' }
+		})
+	);
+
+const immediately = withAnsweredRequests(
+	'GET',
+	windows({ accountReadWindow: 'PT0S' })
+);
 
 export const Card: Story = {
 	play: async ({ canvas }) => {
@@ -66,9 +83,13 @@ export const Card: Story = {
 	}
 };
 
+/** The platform default, 48 hours. */
 export const Confirmation: Story = {
 	play: async ({ canvasElement }) => {
 		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(/48 (Stunden|hours)/)
+		).toBeVisible();
 		await expect(
 			dialog.getByTestId('delete-account-confirm')
 		).toBeDisabled();
@@ -78,6 +99,59 @@ export const Confirmation: Story = {
 export const ConfirmationPhoneDark: Story = {
 	...Confirmation,
 	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+export const ConfiguredInDays: Story = {
+	decorators: [
+		withAnsweredRequests('GET', windows({ accountReadWindow: 'P14D' }))
+	],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(await dialog.findByText(/14 (Tagen|days)/)).toBeVisible();
+	}
+};
+
+export const Immediately: Story = {
+	decorators: [immediately],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(/sofort endgültig|for good at once/)
+		).toBeVisible();
+	}
+};
+
+export const ImmediatelyPhoneDark: Story = {
+	...Immediately,
+	globals: { viewport: { value: 'phone390' }, scheme: 'dark' }
+};
+
+/** The window is still on its way: nothing can be confirmed yet. */
+export const PeriodLoading: Story = {
+	decorators: [withAnsweredRequests('GET', neverAnswered)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await userEvent.type(
+			dialog.getByLabelText(/passw/i),
+			'placeholder-password'
+		);
+		await expect(
+			dialog.getByTestId('delete-account-confirm')
+		).toBeDisabled();
+	}
+};
+
+/** A server without `accountReadWindow`: no period and no reading time. */
+export const PeriodUnknown: Story = {
+	decorators: [withAnsweredRequests('GET', windows({}))],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await expect(
+			await dialog.findByText(
+				/Chats werden endgültig gelöscht\.|chats will be deleted for good\./
+			)
+		).toBeVisible();
+	}
 };
 
 export const Busy: Story = {
@@ -124,5 +198,19 @@ export const Deleted: Story = {
 		await confirmWithPassword(dialog);
 		const done = await screen.findByTestId('delete-account-done-dialog');
 		await waitFor(() => expect(done).toBeVisible());
+	}
+};
+
+export const DeletedImmediately: Story = {
+	decorators: [immediately, withAnsweredRequests('DELETE', accepted)],
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await dialog.findByText(/sofort endgültig|for good at once/);
+		await confirmWithPassword(dialog);
+		const done = await screen.findByTestId('delete-account-done-dialog');
+		await waitFor(() => expect(done).toBeVisible());
+		await expect(
+			within(done).getByText(/jetzt vollständig|now being fully/)
+		).toBeVisible();
 	}
 };

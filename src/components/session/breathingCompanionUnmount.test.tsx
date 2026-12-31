@@ -89,6 +89,9 @@ vi.mock('../../globalState', async () => {
 	};
 });
 
+vi.mock('../../hooks/useMatrixRoomVersion', () => ({
+	useMatrixRoomVersion: () => 0
+}));
 vi.mock('../../globalState/context/MatrixClientContext', () => ({
 	useMatrixClient: () => ({ matrixClientService: undefined })
 }));

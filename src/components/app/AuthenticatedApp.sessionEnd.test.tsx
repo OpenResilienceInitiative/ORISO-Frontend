@@ -24,8 +24,12 @@ import { UserDataContext } from '../../globalState';
 import { ModalProvider } from '../../globalState/provider/ModalProvider';
 import { UserDataProvider } from '../../globalState/provider/UserDataProvider';
 import type { UserDataInterface } from '../../globalState/interfaces/UserDataInterface';
-import { MatrixBootstrapThrottledError } from '../../services/matrixBootstrapRetry';
+import {
+	MatrixBootstrapThrottledError,
+	NoChatForAccountError
+} from '../../services/matrixBootstrapRetry';
 import type { MatrixClientService } from '../../services/matrixClientService';
+import { appSnackbarStack } from '../m3Snackbar/snackbarStack';
 import {
 	AUTH_SESSION_CHANGE_EVENT,
 	removeAllCookies,
@@ -47,6 +51,8 @@ const mocks = vi.hoisted(() => ({
 	localTeardown: vi.fn(),
 	setMatrix: vi.fn(),
 	getUserData: vi.fn(),
+	getConsultingTypes: vi.fn(),
+	redirectToErrorPage: vi.fn(),
 	getAuthSubject: vi.fn(),
 	getMatrixAccessToken: vi.fn(),
 	createMatrixClient: vi.fn(),
@@ -101,7 +107,7 @@ vi.mock('./Routing', async () => {
 });
 vi.mock('./Loading', () => ({ Loading: () => <p>Loading session</p> }));
 vi.mock('../../api', () => ({
-	apiGetConsultingTypes: vi.fn().mockResolvedValue([]),
+	apiGetConsultingTypes: mocks.getConsultingTypes,
 	apiGetUserData: mocks.getUserData,
 	apiUpdatePassword: mocks.updatePassword
 }));
@@ -120,6 +126,17 @@ vi.mock('../../utils/tenantSettingsHelper', () => ({
 vi.mock('../auth/auth', () => ({
 	handleTokenRefresh: vi.fn().mockResolvedValue(undefined),
 	isTokenRefreshUnavailableError: () => false
+}));
+vi.mock('../error/errorHandling', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../error/errorHandling')>()),
+	redirectToErrorPage: mocks.redirectToErrorPage
+}));
+// #1096: no only-copy recovery key here, so sign-out goes straight on.
+vi.mock('../../services/logoutRecoveryKeyReview', () => ({
+	decideForgetDevice: vi.fn().mockResolvedValue('forget')
+}));
+vi.mock('../logout/LogoutRecoveryKeyDialog', () => ({
+	LogoutRecoveryKeyDialog: () => null
 }));
 vi.mock('../logout/logout', () => ({
 	logout: mocks.logout,
@@ -219,14 +236,17 @@ const matrixLogin = {
 	accessToken: 'synthetic-token',
 	deviceId: 'TEST_DEVICE'
 };
-const reloadUserData = vi.fn().mockResolvedValue(profile);
 const onAppReady = vi.fn();
 const onLogout = vi.fn();
 
 const shell = (userData: UserDataInterface | null) => (
 	<MemoryRouter>
 		<UserDataContext.Provider
-			value={{ userData, reloadUserData, setUserData: vi.fn() }}
+			value={{
+				userData,
+				reloadUserData: mocks.getUserData,
+				setUserData: vi.fn()
+			}}
 		>
 			<AuthenticatedApp onAppReady={onAppReady} onLogout={onLogout} />
 		</UserDataContext.Provider>
@@ -238,6 +258,8 @@ describe('authenticated shell sign-out', () => {
 		vi.clearAllMocks();
 		mocks.getAuthSubject.mockReturnValue('synthetic-user');
 		mocks.getMatrixAccessToken.mockResolvedValue({ homeserverUrl: null });
+		mocks.getUserData.mockResolvedValue(profile);
+		mocks.getConsultingTypes.mockResolvedValue([]);
 		const claims = btoa(
 			JSON.stringify({
 				sub: profile.userId,
@@ -253,6 +275,7 @@ describe('authenticated shell sign-out', () => {
 
 	afterEach(() => {
 		cleanup();
+		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		removeAllCookies();
 		removeTokenExpiryFromLocalStorage();
@@ -320,7 +343,10 @@ describe('authenticated shell sign-out', () => {
 					mocks.getAuthSubject.mockReturnValue('replacement-user');
 					window.dispatchEvent(new Event(AUTH_SESSION_CHANGE_EVENT));
 				});
-				expect(client.stopClient).toHaveBeenCalledTimes(1);
+				// Sign-out first checks for an unsaved recovery key (#1096).
+				await waitFor(() =>
+					expect(client.stopClient).toHaveBeenCalledTimes(1)
+				);
 				expect(client.removeAllListeners).toHaveBeenCalledTimes(1);
 			} finally {
 				await act(async () => crypto.resolve());
@@ -331,6 +357,33 @@ describe('authenticated shell sign-out', () => {
 			expect(mocks.setMatrix).not.toHaveBeenCalled();
 		}
 	);
+
+	it.each([
+		['says so when chat cannot start', new Error('CATCH_ALL'), 1],
+		[
+			'stays quiet for an account without chat',
+			new NoChatForAccountError('CATCH_ALL'),
+			0
+		]
+	])('%s (#2868)', async (_name, failure, messages) => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		mocks.getMatrixAccessToken.mockRejectedValueOnce(failure);
+		render(shell(profile));
+		await screen.findByText('Private profile: true');
+
+		const shown = appSnackbarStack.getSnapshot();
+		expect(shown).toHaveLength(messages);
+		if (messages) {
+			render(<>{shown[0].render({ dismiss: vi.fn() })}</>);
+			expect(screen.getByRole('alert').textContent).toContain(
+				'chat.startFailed.title'
+			);
+			expect(
+				screen.getByRole('button', { name: 'chat.startFailed.retry' })
+			).toBeTruthy();
+		}
+		appSnackbarStack.clear();
+	});
 
 	it('keeps the published Matrix client available for normal logout', async () => {
 		const client = {
@@ -351,7 +404,7 @@ describe('authenticated shell sign-out', () => {
 				await screen.findByRole('button', { name: 'Sign out' })
 			);
 			expect(mocks.setMatrix).toHaveBeenCalledTimes(1);
-			expect(mocks.logout).toHaveBeenCalledTimes(1);
+			await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(1));
 			expect(client.stopClient).not.toHaveBeenCalled();
 		} finally {
 			const service: MatrixClientService | undefined =
@@ -508,5 +561,77 @@ describe('authenticated shell sign-out', () => {
 		expect(onLogout).toHaveBeenCalledTimes(1);
 		expect(mocks.logout).not.toHaveBeenCalled();
 		expect(mocks.localTeardown).not.toHaveBeenCalled();
+	});
+
+	describe('a start-up request fails', () => {
+		const nextTry = () => act(() => vi.advanceTimersByTimeAsync(2_000));
+
+		it.each([
+			[
+				'the profile',
+				mocks.getUserData,
+				new TypeError('Failed to fetch')
+			],
+			[
+				'the topics',
+				mocks.getConsultingTypes,
+				new TypeError('Failed to fetch')
+			],
+			['the profile', mocks.getUserData, new Error('TIMEOUT')],
+			[
+				'the profile',
+				mocks.getUserData,
+				new Response(null, { status: 502 })
+			]
+		])(
+			'keeps the login and tries again when %s gets no usable answer (%#)',
+			async (_name, request, failure) => {
+				vi.useFakeTimers();
+				request.mockRejectedValueOnce(failure);
+				render(shell(profile));
+				await act(() => vi.advanceTimersByTimeAsync(0));
+				expect(screen.getByText('Loading session')).toBeTruthy();
+				expect(mocks.localTeardown).not.toHaveBeenCalled();
+
+				await nextTry();
+				expect(screen.getByText('Private profile: true')).toBeTruthy();
+				expect(mocks.localTeardown).not.toHaveBeenCalled();
+				expect(mocks.redirectToErrorPage).not.toHaveBeenCalled();
+			}
+		);
+
+		it('opens the error page after five server errors and still keeps the login', async () => {
+			vi.useFakeTimers();
+			mocks.getUserData.mockImplementation(() =>
+				Promise.reject(new Response(null, { status: 503 }))
+			);
+			render(shell(profile));
+			await act(() => vi.advanceTimersByTimeAsync(0));
+			for (let i = 0; i < 3; i++) await nextTry();
+			expect(mocks.redirectToErrorPage).not.toHaveBeenCalled();
+
+			await nextTry();
+			expect(mocks.redirectToErrorPage).toHaveBeenCalledExactlyOnceWith(
+				500
+			);
+			await nextTry();
+			expect(mocks.getUserData).toHaveBeenCalledTimes(5);
+			expect(mocks.localTeardown).not.toHaveBeenCalled();
+		});
+
+		it.each([401, 403, 404])(
+			'ends the session at once when the server answers %i',
+			async (status) => {
+				vi.useFakeTimers();
+				mocks.getUserData.mockRejectedValueOnce(
+					new Response(null, { status })
+				);
+				render(shell(profile));
+				await nextTry();
+				expect(mocks.redirectToErrorPage).toHaveBeenCalledWith(status);
+				expect(mocks.localTeardown).toHaveBeenCalledTimes(1);
+				expect(mocks.getUserData).toHaveBeenCalledTimes(1);
+			}
+		);
 	});
 });

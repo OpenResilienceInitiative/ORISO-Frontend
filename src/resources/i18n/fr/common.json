@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Enregistrez votre clé de récupération avant de vous déconnecter",
+			"description": "Cet appareil contient la seule copie de votre clé de récupération. La déconnexion la supprime de cet appareil. Sans elle, vous ne pourrez pas lire vos anciens messages sur un nouvel appareil.",
+			"stay": "Rester connecté"
+		}
+	},
 	"personalDisplay": {
 		"title": "Affichage",
 		"viaSidebar": {
@@ -381,7 +388,14 @@
 			"unavailable": "Contrôle d’image par IA momentanément injoignable (réseau ou service).",
 			"retry": "Vérifier à nouveau",
 			"riskyDownload": "Télécharger à vos risques",
-			"safe": "Image sûre"
+			"safe": "Image sûre",
+			"notChecked": "Non vérifiée par l’IA",
+			"ownRisk": {
+				"title": "Télécharger une image non vérifiée ?",
+				"text": "La vérification d’images par IA n’a pas validé « {{name}} ». Avant le téléchargement, le fichier est seulement analysé contre les virus ; il peut contenir des contenus choquants. Vous le téléchargez à vos risques.",
+				"confirm": "Télécharger à vos risques",
+				"ready": "Seulement analysé contre les virus – à vos risques"
+			}
 		}
 	},
 	"banner": {
@@ -526,6 +540,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Extrait de texte ajouté à votre réponse"
+		},
+		"startFailed": {
+			"title": "Le chat n'a pas pu être chargé",
+			"text": "Vous ne pouvez ni lire ni envoyer de messages pour le moment.",
+			"retry": "Réessayer"
 		}
 	},
 	"chatStage": {
@@ -1147,6 +1166,7 @@
 				"agencyLine": "Service de consultation : {{name}}",
 				"createDate": "Date de création",
 				"creator": "Créateur",
+				"lead": "Responsable",
 				"duration": "Durée",
 				"edit": "Modifier",
 				"headline": "Paramètres de chat",
@@ -2802,6 +2822,13 @@
 				"title": "Rendez-vous en ligne annulé",
 				"text": "Le rendez-vous en ligne a été annulé."
 			},
+			"groupChatTakenOver": {
+				"title": "Vous êtes la nouvelle personne responsable",
+				"text": "Vous dirigez désormais un cercle de parole. Le compte de la personne responsable précédente a été supprimé.",
+				"teamChat": {
+					"text": "Vous dirigez désormais une discussion de groupe interne. Le compte de la personne responsable précédente a été supprimé."
+				}
+			},
 			"requestDenied": {
 				"title": "Demande refusée",
 				"text": "Cette demande a été refusée."
@@ -2868,6 +2895,10 @@
 			"serviceNoticePlanned": {
 				"title": "Maintenance prévue",
 				"text": "Le {{maintenanceDate}}, la plateforme sera indisponible entre {{maintenanceStart}} et {{maintenanceEnd}}. Les messages déjà écrits ne seront pas perdus."
+			},
+			"sessionDeletionScheduled": {
+				"title": "Le chat va être supprimé",
+				"text": "Une personne en quête de conseil a supprimé ce chat ou son compte. Vous pouvez encore lire l'historique et le documenter ailleurs si nécessaire, jusqu'au {{readableUntil}}."
 			},
 			"sessionAskerDeleted": {
 				"title": "Personne en quête de conseil supprimée",
@@ -3955,6 +3986,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Les centres de consultation n’ont pas pu être chargés. Veuillez réessayer.",
+			"loadErrorRetry": "Réessayer",
 			"headline": "Choisir un centre de consultation",
 			"intro": {
 				"overline": "Pourquoi un centre de conseil près de chez vous vous aide-t-il aussi en ligne ?",
@@ -6015,11 +6048,6 @@
 				"saveError": "Un problème est survenu lors du changement d'outil. Veuillez réessayer."
 			},
 			"optionsPlaceholder": "Choisis une option...",
-			"share": {
-				"info": "Seuls les conseillers attribués peuvent consulter les contenus des personnes en quête de conseils. Si vous accédez aux contenus depuis le conseil d'équipe, les demandeurs de conseil ne sont pas présélectionnés.",
-				"sharedContent": "Vers les contenus partagés",
-				"title": "Consultez ici les contenus qui ont été partagés avec vous."
-			},
 			"title": "Outils"
 		},
 		"header": {
@@ -6665,6 +6693,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "La supervision terminée n’a pas pu être chargée.",
+			"title": "Supervision terminée",
+			"notice": {
+				"title": "Lecture seule",
+				"text": "La personne conseillée ne voit pas ce chat. Il sera supprimé en même temps que le dossier."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "La supervision par {{name}} est active. Vous pouvez demander une autre superviseuse ou un autre superviseur via le plus à côté du symbole de courrier.",
@@ -6783,6 +6819,7 @@
 	},
 	"inviteLink": {
 		"paused": "Ce lien est actuellement en pause.",
+		"appointmentCancelled": "Ce rendez-vous a été annulé.",
 		"error": {
 			"title": "Ce lien d’invitation ne peut plus être utilisé",
 			"generic": "Le lien d’invitation n’a pas pu être utilisé",
@@ -8072,17 +8109,15 @@
 		},
 		"leave": {
 			"title": "Votre chat en direct avec {{name}} est toujours en cours",
-			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ? Vous ne pouvez mener qu'un seul chat en direct à la fois.",
+			"description": "Vous avez quitté le chat en direct. Que doit-il se passer ?",
 			"endAndNext": "Terminer le chat et accepter la personne suivante",
 			"end": "Terminer le chat",
 			"keep": "Laisser le chat en cours",
 			"finishFailed": "Le chat en direct n'a pas pu être terminé. Veuillez réessayer."
 		},
-		"oneAtATime": {
-			"title": "Terminer le chat en direct en cours ?",
-			"description": "Vous ne pouvez mener qu'un seul chat en direct à la fois. Si vous acceptez cette personne, votre chat en direct avec {{name}} sera terminé.",
-			"confirm": "Terminer le chat et accepter",
-			"cancel": "Annuler"
+		"running": {
+			"title": "Chats en direct en cours : {{number}}",
+			"hint": "Pensez à terminer les chats en direct dont la conversation est finie."
 		},
 		"queue": {
 			"asleep": "Inactif · place gardée {{time}}",
@@ -8792,6 +8827,7 @@
 			"title": "Supprimé avec le compte invité"
 		},
 		"deletedGuest": "Invité (supprimé)",
+		"expiredNotice": "Lecture seule : l'accès invité a expiré. La personne invitée ne peut plus lire de messages ici.",
 		"signedOutNotice": "Votre compte invité a été supprimé après l'entretien. Vous avez donc été déconnecté. Pour un nouvel entretien, veuillez rouvrir le lien de votre service de conseil.",
 		"chip": {
 			"guest": "Compte invité"
@@ -9128,10 +9164,12 @@
 			"beepHint": "Un son doux 1 minute avant et 15 secondes avant le début"
 		},
 		"blockerMoved": "Plage bloquée déplacée au {{date}}.",
+		"cancelledInvitation": "Rendez-vous annulé. Le lien d’invitation l’indique désormais.",
 		"cancelled": "Rendez-vous annulé. La personne en quête de conseils est prévenue.",
 		"cancelAsk": {
 			"title": "Annuler le rendez-vous ?",
 			"description": "{{name}}, {{time}}. {{name}} est informé·e tout de suite de l’annulation.",
+			"invitation": "{{time}}. La personne qui ouvre le lien d’invitation lit alors que le rendez-vous est annulé. Aucun message n’est envoyé.",
 			"keep": "Ne pas annuler",
 			"confirm": "Annuler le rendez-vous"
 		},
@@ -9970,8 +10008,36 @@
 		"confirm": "Le rendez-vous se termine le lendemain. Est-ce correct ?",
 		"confirmYes": "Oui, c’est correct"
 	},
+	"aiImageConsent": {
+		"menu": "Consentements",
+		"dialog": {
+			"title": "Vérification des images par IA dans cette conversation",
+			"notice": "Avant d’être affichées, les images sont vérifiées automatiquement par une IA (Mistral, UE).",
+			"details": "Ainsi, personne ne voit d’images choquantes sans s’y attendre. Vous donnez votre accord une fois pour cette conversation et pouvez le retirer à tout moment dans le menu, sous « Consentements ».",
+			"forwardTitle": "Vérification des images par IA lors du transfert",
+			"forwardDetails": "Vous donnez votre accord pour ces discussions avant que l’image y soit envoyée : {{names}}. Vous pouvez le retirer à tout moment dans le menu de chaque discussion, sous « Consentements ».",
+			"confirm": "Accepter et envoyer"
+		},
+		"consents": {
+			"title": "Consentements",
+			"description": "Vos consentements pour cette conversation.",
+			"aiImageCheck": "Vérification des images par IA",
+			"loading": "Chargement …",
+			"loadFailed": "Chargement impossible. Veuillez rouvrir vos consentements plus tard.",
+			"given": "Donné",
+			"givenOn": "Donné le {{date}}",
+			"revokedOn": "Retiré le {{date}}",
+			"notGiven": "Non donné"
+		},
+		"error": {
+			"title": "Consentement non enregistré",
+			"text": "Veuillez réessayer."
+		}
+	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "dans {{count}} seconde",
+			"seconds_other": "dans {{count}} secondes",
 			"minutes_one": "dans {{count}} minute",
 			"minutes_other": "dans {{count}} minutes",
 			"hours_one": "après {{count}} heure",
@@ -9979,7 +10045,6 @@
 			"days_one": "après {{count}} jour",
 			"days_other": "après {{count}} jours"
 		},
-		"unknownWindow": "à la fin du délai de suppression",
 		"dueAt": "{{date}} à {{time}}",
 		"counsellor": {
 			"someone": "La personne qui demande conseil",
@@ -10006,14 +10071,31 @@
 			"menu": "Supprimer le chat",
 			"title": "Supprimer ce chat ?",
 			"text": "Le chat sera définitivement supprimé {{window}} ; d'ici là, vous pouvez annuler.",
+			"textNow": "Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Le chat sera définitivement supprimé. Cette action est peut-être irréversible.",
 			"cancel": "Annuler",
 			"confirm": "Supprimer le chat",
 			"failedTitle": "Le chat n'a pas pu être supprimé.",
 			"failedText": "Veuillez réessayer."
 		},
+		"circle": {
+			"title": "Ce cercle de parole a été supprimé",
+			"readableUntil": "Tous les rendez-vous sont annulés. L'historique reste lisible jusqu'au {{dueAt}}, puis il sera définitivement supprimé."
+		},
+		"deleteCircle": {
+			"menu": "Supprimer le cercle de parole",
+			"title": "Supprimer ce cercle de parole ?",
+			"text": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat reste lisible dans les archives et sera définitivement supprimé {{window}}. Cette action est irréversible.",
+			"textNow": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera immédiatement et définitivement supprimé. Cette action est irréversible.",
+			"textUnknown": "Tous les rendez-vous à venir seront annulés immédiatement et tous les membres du cercle recevront un e-mail. Le chat sera définitivement supprimé. Cette action est irréversible.",
+			"confirm": "Supprimer le cercle",
+			"failedTitle": "Le cercle de parole n'a pas pu être supprimé."
+		},
 		"deleteAccount": {
 			"title": "Supprimer le compte ?",
 			"text": "Votre compte et vos chats seront définitivement supprimés {{window}} ; d'ici là, votre conseiller ou conseillère peut encore lire les chats, mais ne peut plus répondre.",
+			"textNow": "Votre compte et vos chats seront immédiatement et définitivement supprimés ; votre conseiller ou conseillère ne pourra alors plus lire les chats. Cette action est irréversible.",
+			"textUnknown": "Votre compte et vos chats seront définitivement supprimés. Cette action est irréversible.",
 			"password": "Mot de passe pour confirmer",
 			"passwordWrong": "Le mot de passe n'est pas correct.",
 			"cancel": "Annuler",
@@ -10022,11 +10104,12 @@
 			"failedText": "Veuillez réessayer.",
 			"doneTitle": "La suppression est en cours",
 			"doneText": "Votre compte sera entièrement supprimé au plus tard le {{date}}.",
-			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé à la fin du délai de suppression.",
+			"doneTextUnknownWindow": "Votre compte sera entièrement supprimé.",
+			"doneTextNow": "Votre compte est en cours de suppression complète.",
 			"toHome": "Vers la page d'accueil"
 		},
 		"liveChat": {
-			"window": "Votre conseiller ou conseillère peut encore lire le chat jusqu'au {{dueAt}} ; ensuite, il sera définitivement supprimé."
+			"window": "Votre conseiller ou conseillère peut encore lire le chat après que vous l'avez terminé ; il sera définitivement supprimé {{window}}."
 		},
 		"restoreRefused": {
 			"title": "Restauration impossible",

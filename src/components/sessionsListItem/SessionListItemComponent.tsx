@@ -18,6 +18,7 @@ import { getDisplayablePostcode } from '../sessionsList/sessionClassification';
 import { useSessionListRail } from '../sessionsList/SessionListRailContext';
 import { SessionRailPill } from '../sessionsList/SessionRailPill';
 import { getSessionRailMarks } from '../sessionsList/sessionRailState';
+import { archiveSession, endsChatForGuest } from '../session/archiveSession';
 import { getModality, Modality } from '../session/getModality';
 import {
 	getGroupCircleEnd,
@@ -142,7 +143,6 @@ import { getTenantSettings } from '../../utils/tenantSettingsHelper';
 import { ALIAS_MESSAGE_TYPES } from '../../api/apiSendAliasMessage';
 import { useTranslation } from 'react-i18next';
 import {
-	apiPutArchive,
 	apiPutDearchive,
 	apiPutGroupChat,
 	GROUP_CHAT_API,
@@ -150,6 +150,8 @@ import {
 } from '../../api';
 import { Overlay, OVERLAY_FUNCTIONS } from '../overlay/Overlay';
 import {
+	ARCHIVE_RUNNING_LIVE_CHAT,
+	archiveLiveChatConfirmOverlayItem,
 	archiveSessionSuccessOverlayItem,
 	groupChatErrorOverlayItem,
 	leaveGroupChatSecurityOverlayItem,
@@ -163,7 +165,7 @@ import {
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
 import { directInvitationTooltip } from './directInvitationMark';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -173,6 +175,7 @@ import {
 	showsAgencyLinkLabel
 } from '../sessionsList/agencyLinkLabel';
 import { LegalLinkModal } from '../legalLinks/LegalLinkModal';
+import { getSessionMenuLegalDepartment } from '../sessionMenu/sessionMenuAgency';
 import { TopicTag } from '../topicTag/TopicTag';
 import { UpcomingAppointmentClock } from './UpcomingAppointmentClock';
 import type { EntryModality } from '../sessionsList/timeline/timelineModel';
@@ -438,6 +441,12 @@ export const SessionListItemComponent = ({
 		url: string;
 	} | null>(null);
 	const [isRequestInProgress, setIsRequestInProgress] = useState(false);
+	/* #3068: the card menu opens the centre's own Impressum and
+	   Datenschutzerklärung, as the menu inside the conversation does
+	   (ORISO-Admin#1490). Tenant text only when no department is known. */
+	const legalDepartment = activeSession
+		? getSessionMenuLegalDepartment(activeSession)
+		: null;
 	// FE#781: after acceptance the Team-Besprechung entry point only survives
 	// as read-only archive access, so the menu must know whether a discussion
 	// exists. Resolved lazily on menu open (cached per session by the badge
@@ -1190,13 +1199,23 @@ export const SessionListItemComponent = ({
 		}
 	};
 
-	// The "archived" confirmation is shown only once the server accepted; a
-	// refusal shows the error and leaves the chat where it is.
 	const handleArchiveSession = () => {
 		setFlyoutOpen(false);
 		if (isRequestInProgress) return;
+		if (endsChatForGuest(activeSession)) {
+			menuIconRef.current?.focus();
+			setOverlayItem(archiveLiveChatConfirmOverlayItem);
+			setOverlayActive(true);
+			return;
+		}
+		archiveCardSession();
+	};
+
+	// The "archived" confirmation is shown only once the server accepted; a
+	// refusal shows the error and leaves the chat where it is.
+	const archiveCardSession = () => {
 		setIsRequestInProgress(true);
-		apiPutArchive(activeSession.item.id)
+		archiveSession(activeSession)
 			.then(() => {
 				// The overlay lives in this card: removing the card now would
 				// unmount it before the confirmation is ever seen.
@@ -1356,7 +1375,9 @@ export const SessionListItemComponent = ({
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
+		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
+			archiveCardSession();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {
 			// The request already succeeded; this only leaves the archived chat.
 			// Removing the card unmounts this overlay, so it is the last step.
@@ -2019,6 +2040,16 @@ export const SessionListItemComponent = ({
 							}
 							trailing={
 								<>
+									{pendingDeletion && (
+										<PendingDeletionListNote
+											pending={pendingDeletion}
+											viewer={
+												isAsker
+													? 'seeker'
+													: 'counsellor'
+											}
+										/>
+									)}
 									{circleEnded && (
 										<span
 											className="sessionsListItem__circleEnded"
@@ -2052,6 +2083,9 @@ export const SessionListItemComponent = ({
 						title={legalModal.title}
 						url={legalModal.url}
 						onClose={() => setLegalModal(null)}
+						{...(legalDepartment
+							? { scope: 'agency' as const, ...legalDepartment }
+							: {})}
 					/>
 				)}
 			</>
@@ -2814,6 +2848,9 @@ export const SessionListItemComponent = ({
 					title={legalModal.title}
 					url={legalModal.url}
 					onClose={() => setLegalModal(null)}
+					{...(legalDepartment
+						? { scope: 'agency' as const, ...legalDepartment }
+						: {})}
 				/>
 			)}
 		</div>

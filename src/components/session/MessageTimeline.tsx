@@ -89,6 +89,11 @@ export interface MessageTimelineProps {
 		selected: ReadonlySet<string>;
 		toggle: (messageId: string) => void;
 	};
+	/**
+	 * #2976: a side-room timeline (supervision, team chat). The AI image
+	 * check then follows that chat type's switch, as uploads do.
+	 */
+	sideRoom?: MessageItemProps['sideRoom'];
 }
 
 const never = () => false;
@@ -129,7 +134,8 @@ export const MessageTimeline = ({
 	onUnreact,
 	previewMode,
 	onForward,
-	forwardSelection
+	forwardSelection,
+	sideRoom
 }: MessageTimelineProps) => {
 	const { t: translate } = useTranslation();
 	const supplementIndex =
@@ -252,6 +258,7 @@ export const MessageTimeline = ({
 								: undefined
 						}
 						selectionMode={picking}
+						sideRoom={sideRoom}
 					/>
 				);
 				return (

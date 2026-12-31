@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NotificationsContext } from '../../globalState';
+import { NotificationsContext, useTenant } from '../../globalState';
 import { NOTIFICATION_TYPE_SUCCESS } from '../../globalState/provider/NotificationsProvider';
 import { useMatrixClient } from '../../globalState/context/MatrixClientContext';
 import { apiGetConsultantSessionList } from '../../api/apiGetConsultantSessionList';
@@ -14,6 +14,8 @@ import { ForwardSelectionBar } from './ForwardSelectionBar';
 import { ForwardTargetDialog } from './ForwardTargetDialog';
 import { forwardTargetsFrom, type ForwardTarget } from './forwardRules';
 import type { ForwardSelection } from './useForwardSelection';
+import { targetsWithAiImageCheck } from './targetsWithAiImageCheck';
+import { useAiImageConsentRequest } from '../aiImageConsent/useAiImageConsentRequest';
 
 /** Conversations per page, and how many pages are read at most. */
 const PAGE_SIZE = 100;
@@ -22,6 +24,8 @@ const MAX_PAGES = 10;
 export interface MessageForwardingProps {
 	selection: ForwardSelection;
 	sourceRoomId: string;
+	/** Whether a picture may be among these messages; unset: assume so. */
+	mayHoldPicture?: (eventIds: string[]) => boolean;
 	/** Seam for stories and tests; defaults to the counsellor's list. */
 	loadConversations?: (
 		signal?: AbortSignal
@@ -88,6 +92,7 @@ export const loadMyConversations = async (
 export const MessageForwarding = ({
 	selection,
 	sourceRoomId,
+	mayHoldPicture,
 	loadConversations = loadMyConversations
 }: MessageForwardingProps) => {
 	const { t: translate } = useTranslation();
@@ -151,33 +156,38 @@ export const MessageForwarding = ({
 		);
 	}, [loadConversations, sourceRoomId]);
 
+	// #2976: a forwarded picture is checked by the AI in the chat it goes to,
+	// so it needs the same consent as one sent there.
+	const tenantSettings = useTenant()?.settings;
+	const {
+		request: requestConsent,
+		cancel: cancelConsent,
+		dialog: consentDialog
+	} = useAiImageConsentRequest(sourceRoomId);
+	/** Moves on when the person closes: what still waits is not sent. */
+	const forwardAttempt = useRef(0);
+
 	const closeDialog = useCallback(() => {
+		forwardAttempt.current += 1;
+		cancelConsent();
 		loadGeneration.current += 1;
 		loadAbort.current?.abort();
 		setDialogOpen(false);
-	}, []);
+	}, [cancelConsent]);
 
 	const { clear } = selection;
 	const endSelection = useCallback(() => {
 		delivered.current = new Set();
-		loadGeneration.current += 1;
-		loadAbort.current?.abort();
-		setDialogOpen(false);
+		closeDialog();
 		clear();
-	}, [clear]);
+	}, [clear, closeDialog]);
 
-	const submit = useCallback(
-		async (roomIds: string[]) => {
-			if (!matrixClientService || roomIds.length === 0) {
+	const send = useCallback(
+		async (offered: ForwardTarget[]) => {
+			if (!matrixClientService) {
 				return;
 			}
-			// Only rooms this dialog offered — never an id from elsewhere.
-			const offered = targets ?? [];
-			const allowed = new Set(offered.map((target) => target.roomId));
-			const targetRoomIds = roomIds.filter((id) => allowed.has(id));
-			if (targetRoomIds.length === 0) {
-				return;
-			}
+			const targetRoomIds = offered.map((target) => target.roomId);
 			setBusy(true);
 			try {
 				const result = await matrixClientService.forwardMessages(
@@ -208,10 +218,11 @@ export const MessageForwarding = ({
 					// The dialog stays open; "Weiterleiten" again sends only
 					// what is still missing.
 					const names = offered
-						.filter((target) =>
+						.flatMap((target) =>
 							result.failedRoomIds.includes(target.roomId)
+								? target.name
+								: []
 						)
-						.map((target) => target.name)
 						.join(', ');
 					appSnackbarStack.enqueue(
 						errorSnackbarEntry({
@@ -255,12 +266,52 @@ export const MessageForwarding = ({
 		},
 		[
 			matrixClientService,
-			targets,
 			sourceRoomId,
 			selection.selectedIds,
 			addNotification,
 			translate,
 			endSelection
+		]
+	);
+
+	const { selectedIds } = selection;
+	const submit = useCallback(
+		async (roomIds: string[]) => {
+			// Only rooms this dialog offered — never an id from elsewhere.
+			const chosen = (targets ?? []).filter(({ roomId }) =>
+				roomIds.includes(roomId)
+			);
+			if (chosen.length === 0) {
+				return;
+			}
+			if (mayHoldPicture?.(selectedIds) !== false) {
+				forwardAttempt.current += 1;
+				const attempt = forwardAttempt.current;
+				setBusy(true);
+				const checked = await targetsWithAiImageCheck(
+					chosen,
+					tenantSettings
+				);
+				if (!mounted.current) {
+					return;
+				}
+				setBusy(false);
+				if (attempt !== forwardAttempt.current) {
+					return;
+				}
+				if (requestConsent(checked, () => void send(chosen))) {
+					return;
+				}
+			}
+			await send(chosen);
+		},
+		[
+			mayHoldPicture,
+			requestConsent,
+			selectedIds,
+			send,
+			targets,
+			tenantSettings
 		]
 	);
 
@@ -276,7 +327,7 @@ export const MessageForwarding = ({
 			/>
 			<ForwardTargetDialog
 				key={dialogKey}
-				open={dialogOpen}
+				open={dialogOpen && !consentDialog}
 				targets={targets}
 				loadFailed={loadFailed}
 				truncated={truncated}
@@ -284,6 +335,7 @@ export const MessageForwarding = ({
 				onClose={() => !busy && closeDialog()}
 				onSubmit={submit}
 			/>
+			{consentDialog}
 		</>
 	);
 };

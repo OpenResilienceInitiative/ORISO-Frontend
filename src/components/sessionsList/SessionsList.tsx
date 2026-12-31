@@ -381,10 +381,26 @@ export const SessionsList = ({
 		actorId: userData.userId
 	});
 	/**
+	 * Live-chat toggle state. When it flips, the enquiry list needs to
+	 * refetch so anonymous enquiries appear/disappear without a reload.
+	 * The flag is also read inside apiGetConsultantSessionList itself.
+	 */
+	const realLiveChatAvailability = useLiveChatAvailable(
+		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
+	);
+	// FE#2545: in practice, the practice-only availability.
+	const [liveChatAvailable] = usePracticeLiveChatAvailability(
+		realLiveChatAvailability
+	);
+	// A counsellor who takes live chats sees every kind of enquiry at first:
+	// Mail alone would hide the guest who is waiting for her.
+	const enquiryDefaultChip = liveChatAvailable ? null : 'nearby';
+	const followsEnquiryDefaultRef = useRef(false);
+
+	/**
 	 * Initial chip selection:
 	 *   - enquiry list: honour ?chip=liveChat in the URL (sidebar toggle
-	 *     deep-link), otherwise default to 'nearby' so the tab opens on the
-	 *     registered enquiries feed
+	 *     deep-link), otherwise `enquiryDefaultChip`
 	 *   - my-session list: no default chip
 	 */
 	const readChipFromUrl = (): SessionToolbarChipFilter | null => {
@@ -409,7 +425,7 @@ export const SessionsList = ({
 			if (type !== SESSION_LIST_TYPES.ENQUIRY)
 				// #2558 E3: "Meine Gespräche" opens with the favourite filter.
 				return readChipFromUrl() ?? favouriteToolbarChip;
-			return readChipFromUrl() ?? 'nearby';
+			return readChipFromUrl() ?? enquiryDefaultChip;
 		});
 	/*
 	 * Ref-mirror of the toolbar chip so the memoised `getConsultantSessionList`
@@ -448,6 +464,7 @@ export const SessionsList = ({
 			return;
 		}
 		if (fromUrl) {
+			followsEnquiryDefaultRef.current = false;
 			if (fromUrl !== sessionToolbarChip) {
 				setSessionToolbarChip(fromUrl);
 			}
@@ -457,8 +474,11 @@ export const SessionsList = ({
 			// Arriving at Anfragen from Meine Gespräche: the reused list must
 			// not keep the favourite (e.g. "unread", which Anfragen has no chip
 			// for), so enquiries open with their own default (#2558).
-			if (arrived && sessionToolbarChip !== 'nearby') {
-				setSessionToolbarChip('nearby');
+			// The availability answers after the first render; the default
+			// follows it until she picks a filter herself.
+			if (arrived) followsEnquiryDefaultRef.current = true;
+			if (followsEnquiryDefaultRef.current) {
+				setSessionToolbarChip(enquiryDefaultChip);
 			}
 			return;
 		}
@@ -468,24 +488,12 @@ export const SessionsList = ({
 			setSessionToolbarChip(null);
 		}
 		/* eslint-disable-next-line react-hooks/exhaustive-deps */
-	}, [location.search, type]);
+	}, [location.search, type, enquiryDefaultChip]);
 
 	useGroupWatcher(isLoading, sessionsRef, ownsVisibleRooms, startRoomLookup);
 
 	const isCreateChatActive = groupIdFromParam === 'createGroupChat';
 
-	/**
-	 * Live-chat toggle state. When it flips, the enquiry list needs to
-	 * refetch so anonymous enquiries appear/disappear without a reload.
-	 * The flag is also read inside apiGetConsultantSessionList itself.
-	 */
-	const realLiveChatAvailability = useLiveChatAvailable(
-		hasUserAuthority(AUTHORITIES.CONSULTANT_DEFAULT, userData)
-	);
-	// FE#2545: in practice, the practice-only availability.
-	const [liveChatAvailable] = usePracticeLiveChatAvailability(
-		realLiveChatAvailability
-	);
 	// #1377 slices 4/5: the user's display filter for this list.
 	const displayFilterSection =
 		type === SESSION_LIST_TYPES.ENQUIRY ? 'requests' : 'sessions';
@@ -1498,6 +1506,7 @@ export const SessionsList = ({
 	const handleToolbarChipToggle = useCallback(
 		(chip: SessionToolbarChipFilter) => {
 			const nextChip = sessionToolbarChip === chip ? null : chip;
+			followsEnquiryDefaultRef.current = false;
 			setSessionToolbarChip(nextChip);
 
 			const baseListPath = listPath || '/sessions/consultant/sessionView';
@@ -1641,6 +1650,7 @@ export const SessionsList = ({
 	const [archivedDeletedAskerIds, setArchivedDeletedAskerIds] = useState<
 		ReadonlySet<number>
 	>(() => new Set());
+
 	const filterSessions = useCallback(
 		(session) => {
 			// Filter group chats: show if consultant is owner OR participant (subscribed)
@@ -1696,7 +1706,7 @@ export const SessionsList = ({
 					return true;
 			}
 		},
-		[archivedDeletedAskerIds, type, userData, sessionListTab]
+		[type, userData, sessionListTab, archivedDeletedAskerIds]
 	);
 
 	const ref_list_array = useRef<any>([]);
@@ -1884,6 +1894,7 @@ export const SessionsList = ({
 			}
 			setSessionToolbarSelectedTopic(null);
 			setSessionToolbarSelectedAgency(null);
+			followsEnquiryDefaultRef.current = false;
 			setSessionToolbarChip(null);
 			const params = new URLSearchParams(location.search);
 			params.delete('chip');
@@ -2340,7 +2351,8 @@ export const SessionsList = ({
 			window.removeEventListener(DELETED_ASKER_ARCHIVED_EVENT, reload);
 	}, []);
 	useEffect(() => {
-		if (!showDeletedAskerRows) {
+		// The rail shows no placeholder, but it drops archived chats too.
+		if (!showConsultantToolbarActions) {
 			setDeletedAskerPlaceholders([]);
 			setArchivedDeletedAskerIds(new Set());
 			return undefined;
@@ -2350,18 +2362,27 @@ export const SessionsList = ({
 			showArchivedDeletedAskers
 				? Promise.resolve([])
 				: apiGetDeletedAskerSessions(controller.signal),
-			apiGetDeletedAskerSessions(controller.signal, { archived: true })
+			// A failed load is not an empty archive: keep the ids we know.
+			apiGetDeletedAskerSessions(controller.signal, {
+				archived: true,
+				throwOnError: true
+			}).catch(() => null)
 		]).then(([active, archived]) => {
 			if (controller.signal.aborted) return;
 			setDeletedAskerPlaceholders(
-				showArchivedDeletedAskers ? archived : active
+				showArchivedDeletedAskers ? (archived ?? []) : active
 			);
+			if (!archived) return;
 			setArchivedDeletedAskerIds(
 				new Set(archived.map((entry) => entry.formerSessionId))
 			);
 		});
 		return () => controller.abort();
-	}, [showDeletedAskerRows, showArchivedDeletedAskers, deletedAskerReload]);
+	}, [
+		showConsultantToolbarActions,
+		showArchivedDeletedAskers,
+		deletedAskerReload
+	]);
 	const openDeletedAsker = useCallback(
 		(row: DeletedAskerRow) =>
 			navigate(deletedAskerPath(row.formerSessionId)),

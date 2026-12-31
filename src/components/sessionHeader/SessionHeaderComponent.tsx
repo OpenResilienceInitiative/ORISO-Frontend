@@ -79,7 +79,7 @@ import {
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { emitTourEvent } from '../productTour/tourEvents';
 import { LIVE_CHAT_END_DIALOG_LEFT } from '../productTour/tours/liveChatTour';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
@@ -191,6 +191,8 @@ export interface SessionHeaderProps {
 	onSwitchTeamChatOn?: () => void;
 	onSwitchTeamChatOff?: () => Promise<void> | void;
 	teamChatToggling?: 'on' | 'off' | null;
+	/** #2976: the case's side rooms this viewer writes in, for their consents. */
+	sideRoomIds?: { supervision?: string; team?: string };
 	/**
 	 * FE#2491: the team chat of this enquiry is on — the header carries the
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
@@ -750,9 +752,9 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		activeSession.isSession &&
 		!isChatFinished;
 
-	/* One real live chat at a time (product owner, 3 Dec 2026): tell the leave
-	   dialog which running live chat the counsellor is in. Leaving it — to
-	   another chat, the calendar, anywhere — asks what should happen to it. */
+	/* Tell the leave dialog which running live chat the counsellor is in.
+	   Leaving the conversations, e.g. for the calendar, asks what should happen
+	   to it; switching between live chats does not (#3039). */
 	const runningLiveChatId =
 		!isPracticeSession &&
 		showConsultantEndAnonymousChatButton &&
@@ -760,16 +762,14 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 			? (activeSession.item?.id ?? null)
 			: null;
 	const runningLiveChatName = liveChatGuestName(activeSession.user);
-	const runningLiveChatRoomId = activeSession.item?.matrixRoomId;
 	useEffect(() => {
 		if (runningLiveChatId === null) return undefined;
 		enterRunningLiveChat({
 			sessionId: runningLiveChatId,
-			name: runningLiveChatName,
-			roomId: runningLiveChatRoomId
+			name: runningLiveChatName
 		});
 		return () => leaveRunningLiveChat(runningLiveChatId);
-	}, [runningLiveChatId, runningLiveChatName, runningLiveChatRoomId]);
+	}, [runningLiveChatId, runningLiveChatName]);
 	// Ended by the guest while open: leaving it afterwards asks nothing.
 	const openSessionId = activeSession.item?.id;
 	const openSessionFinished =
@@ -1142,7 +1142,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 		}
 
 		if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			void logout();
+			void logoutAndForgetDevice();
 			return;
 		}
 
@@ -1498,6 +1498,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					onSwitchTeamChatOn={props.onSwitchTeamChatOn}
 					onSwitchTeamChatOff={props.onSwitchTeamChatOff}
 					teamChatToggling={props.teamChatToggling}
+					sideRoomIds={props.sideRoomIds}
 					onCreateAppointment={openCreateAppointment}
 					onSendNewLink={sendNewLink}
 					isAskerInfoAvailable={showAskerProfile}

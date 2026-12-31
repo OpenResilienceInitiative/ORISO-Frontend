@@ -13,6 +13,7 @@ import { M3Dialog } from '../m3Dialog/M3Dialog';
 import { Switch } from '../Switch';
 import { M3Checkbox } from '../M3Checkbox';
 import { OrisoSelect } from '../form/OrisoSelect';
+import { CalendarTimeField } from './CalendarTimeField';
 import {
 	HOLIDAY_REGIONS,
 	isHolidayRegion,
@@ -200,45 +201,37 @@ export const WorkingHoursDialog = ({
 								<span className="calendarHours__day">
 									{name}
 								</span>
-								<label className="calendarHours__time">
-									<span className="sr-only">
-										{t('calendar.workingHours.from', {
+								<div className="calendarHours__time">
+									<CalendarTimeField
+										label={t('calendar.workingHours.from', {
 											day: name
 										})}
-									</span>
-									<input
-										type="time"
-										step={900}
 										value={row.start}
 										disabled={!row.enabled}
-										aria-invalid={wrong || undefined}
-										onChange={(e) =>
+										error={wrong}
+										onChange={(time) =>
 											update(row.weekday, {
-												start: e.target.value
+												start: time
 											})
 										}
 									/>
-								</label>
+								</div>
 								<span aria-hidden="true">–</span>
-								<label className="calendarHours__time">
-									<span className="sr-only">
-										{t('calendar.workingHours.to', {
+								<div className="calendarHours__time">
+									<CalendarTimeField
+										label={t('calendar.workingHours.to', {
 											day: name
 										})}
-									</span>
-									<input
-										type="time"
-										step={900}
 										value={row.end}
 										disabled={!row.enabled}
-										aria-invalid={wrong || undefined}
-										onChange={(e) =>
+										error={wrong}
+										onChange={(time) =>
 											update(row.weekday, {
-												end: e.target.value
+												end: time
 											})
 										}
 									/>
-								</label>
+								</div>
 							</div>
 							{/* Each day its own pause, or none (Frank, prototype v15). */}
 							<div
@@ -266,45 +259,43 @@ export const WorkingHoursDialog = ({
 										{t('calendar.workingHours.break')}
 									</span>
 								</span>
-								<label className="calendarHours__time">
-									<span className="sr-only">
-										{t('calendar.workingHours.breakFrom', {
-											day: name
-										})}
-									</span>
-									<input
-										type="time"
-										step={900}
+								<div className="calendarHours__time">
+									<CalendarTimeField
+										label={t(
+											'calendar.workingHours.breakFrom',
+											{
+												day: name
+											}
+										)}
 										value={row.pause.start}
 										disabled={!pauseOn}
-										aria-invalid={pauseWrong || undefined}
-										onChange={(e) =>
+										error={pauseWrong}
+										onChange={(time) =>
 											updatePause(row.weekday, {
-												start: e.target.value
+												start: time
 											})
 										}
 									/>
-								</label>
+								</div>
 								<span aria-hidden="true">–</span>
-								<label className="calendarHours__time">
-									<span className="sr-only">
-										{t('calendar.workingHours.breakTo', {
-											day: name
-										})}
-									</span>
-									<input
-										type="time"
-										step={900}
+								<div className="calendarHours__time">
+									<CalendarTimeField
+										label={t(
+											'calendar.workingHours.breakTo',
+											{
+												day: name
+											}
+										)}
 										value={row.pause.end}
 										disabled={!pauseOn}
-										aria-invalid={pauseWrong || undefined}
-										onChange={(e) =>
+										error={pauseWrong}
+										onChange={(time) =>
 											updatePause(row.weekday, {
-												end: e.target.value
+												end: time
 											})
 										}
 									/>
-								</label>
+								</div>
 							</div>
 						</React.Fragment>
 					);

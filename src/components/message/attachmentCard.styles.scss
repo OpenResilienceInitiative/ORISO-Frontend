@@ -218,3 +218,17 @@
 		}
 	}
 }
+
+/* #2976: "Bild sicher" under a picture the AI image check cleared. */
+.attachmentCard__aiSafe {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+
+	svg {
+		width: 14px;
+		height: 14px;
+		flex: none;
+		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
+	}
+}

@@ -75,6 +75,23 @@ vi.mock('../../globalState', async (original) => {
 		NotificationsContext: react.createContext({ addNotification: () => {} })
 	};
 });
+// #2976: the real timeline, with its props kept for a look.
+const rowProps = vi.hoisted(() => ({
+	last: null as null | { sideRoom?: string }
+}));
+vi.mock('../session/MessageTimeline', async (original) => {
+	const actual =
+		await original<typeof import('../session/MessageTimeline')>();
+	return {
+		...actual,
+		MessageTimeline: (
+			props: React.ComponentProps<typeof actual.MessageTimeline>
+		) => {
+			rowProps.last = props;
+			return <actual.MessageTimeline {...props} />;
+		}
+	};
+});
 const activeView = vi.hoisted(() => vi.fn(async () => undefined));
 
 // The real chatTransportService imports matrix-js-sdk (heavyweight, hangs the
@@ -1015,6 +1032,21 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			accent: 'team'
 		});
 	});
+
+	it.each([
+		['supervision', 'supervision'],
+		['team', 'team'],
+		['main', undefined]
+	] as const)(
+		'#2976: rows of a %s room follow that room’s AI image check switch',
+		(roomKind, sideRoom) => {
+			conversation();
+			rowProps.last = null;
+			open({ access: { capabilities: capabilities(), roomKind } });
+
+			expect(rowProps.last?.sideRoom).toBe(sideRoom);
+		}
+	);
 
 	it('a successful send reads the conversation — once a receipt went out, and never an active view', async () => {
 		conversation();
@@ -2005,6 +2037,42 @@ describe('ConversationPreview (#1824): writable through the chat rows and compos
 			expect(
 				screen.getByText('archive.submitInfo.liveChatMessage')
 			).toBeTruthy();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
+		});
+
+		// Frank, 23 Dec 2026: nobody reads an answer to an expired guest.
+		it('guestExpired: says the guest access has expired, offers no composer and no "open to reply"', () => {
+			conversation();
+			const { container } = open({
+				access: { capabilities: readOnly('guestExpired') }
+			});
+			expect(
+				screen.getByText('temporaryAccount.expiredNotice')
+			).toBeTruthy();
+			expect(screen.queryByTestId('chat-composer')).toBeNull();
+			expect(
+				container.querySelector('.messageItem__kebabButton')
+			).toBeNull();
+			expect(
+				screen.queryByRole('button', { name: t('openToReply') })
+			).toBeNull();
+		});
+
+		// FE#2974: the chat waits for its deletion; nobody writes.
+		it('pendingDeletion: says read only, offers no composer and no "open to reply"', () => {
+			conversation();
+			const { container } = open({
+				access: { capabilities: readOnly('pendingDeletion') }
+			});
+			expect(
+				screen.getByText('sessionDeletion.counsellor.readOnly')
+			).toBeTruthy();
+			expect(screen.queryByTestId('chat-composer')).toBeNull();
+			expect(
+				container.querySelector('.messageItem__kebabButton')
+			).toBeNull();
 			expect(
 				screen.queryByRole('button', { name: t('openToReply') })
 			).toBeNull();

@@ -135,11 +135,23 @@ export const withSecretStorageKeys = async <T>(
 	}
 };
 
+/**
+ * matrix-js-sdk >= 45 types secret-storage keys as `Uint8Array<ArrayBuffer>`.
+ * Our keys come from recovery-key decoding and key derivation, which always
+ * use a plain ArrayBuffer, so this narrows without copying; a view on a
+ * SharedArrayBuffer (never expected) is copied rather than cast.
+ */
+const asSecretStorageKey = (key: Uint8Array): Uint8Array<ArrayBuffer> => {
+	if (!(key.buffer instanceof ArrayBuffer)) return new Uint8Array(key);
+	// SAFETY: the backing buffer was checked to be an ArrayBuffer above.
+	return key as Uint8Array<ArrayBuffer>;
+};
+
 export const secretStorageKeyCallback = async (
 	client: MatrixClient,
 	{ keys }: { keys: Record<string, SecretStorageKeyDescription> },
 	_name: string
-): Promise<[string, Uint8Array] | null> => {
+): Promise<[string, Uint8Array<ArrayBuffer>] | null> => {
 	const scope = pendingKeys.get(client);
 	if (!scope) return null;
 	for (const [id, info] of Object.entries(keys)) {
@@ -157,7 +169,7 @@ export const secretStorageKeyCallback = async (
 			)) &&
 			pendingKeys.get(client) === scope
 		)
-			return [id, key];
+			return [id, asSecretStorageKey(key)];
 	}
 	return null;
 };

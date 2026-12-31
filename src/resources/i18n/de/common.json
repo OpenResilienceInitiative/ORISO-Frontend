@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Ersatzschlüssel vor dem Abmelden speichern",
+			"description": "Auf diesem Gerät liegt die einzige Kopie Ihres Ersatzschlüssels. Beim Abmelden wird sie hier gelöscht. Ohne den Schlüssel können Sie Ihre früheren Nachrichten auf einem neuen Gerät nicht lesen.",
+			"stay": "Angemeldet bleiben"
+		}
+	},
 	"personalDisplay": {
 		"title": "Anzeige",
 		"viaSidebar": {
@@ -381,7 +388,14 @@
 			"unavailable": "KI-Bildprüfung gerade nicht erreichbar (Netzwerk oder Dienst).",
 			"retry": "Erneut prüfen",
 			"riskyDownload": "Auf eigenes Risiko herunterladen",
-			"safe": "Bild sicher"
+			"safe": "Bild sicher",
+			"notChecked": "Nicht KI-geprüft",
+			"ownRisk": {
+				"title": "Ungeprüftes Bild herunterladen?",
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Vor dem Download wird die Datei nur auf Viren geprüft; sie kann verstörende Inhalte zeigen. Sie laden sie auf eigenes Risiko herunter.",
+				"confirm": "Auf eigenes Risiko herunterladen",
+				"ready": "Nur auf Viren geprüft – auf eigenes Risiko"
+			}
 		}
 	},
 	"banUser": {
@@ -521,6 +535,11 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Textausschnitt zur Antwort hinzugefügt"
+		},
+		"startFailed": {
+			"title": "Chat konnte nicht geladen werden",
+			"text": "Sie können gerade keine Nachrichten lesen oder senden.",
+			"retry": "Erneut versuchen"
 		}
 	},
 	"chatStage": {
@@ -1251,6 +1270,7 @@
 				"agencyLine": "Beratungsstelle: {{name}}",
 				"createDate": "Erstellungsdatum",
 				"creator": "Ersteller",
+				"lead": "Leitung",
 				"duration": "Dauer",
 				"edit": "Bearbeiten",
 				"headline": "Chatraum Einstellungen",
@@ -2834,6 +2854,13 @@
 				"title": "Online-Termin abgesagt",
 				"text": "Der Online-Termin wurde abgesagt."
 			},
+			"groupChatTakenOver": {
+				"title": "Sie haben eine Leitung übernommen",
+				"text": "Sie leiten jetzt einen Gesprächskreis. Das Konto der bisherigen Leitung wurde gelöscht.",
+				"teamChat": {
+					"text": "Sie leiten jetzt einen internen Gruppenchat. Das Konto der bisherigen Leitung wurde gelöscht."
+				}
+			},
 			"requestDenied": {
 				"title": "Anfrage abgelehnt",
 				"text": "Diese Anfrage wurde abgelehnt."
@@ -2900,6 +2927,10 @@
 			"serviceNoticePlanned": {
 				"title": "Geplante Wartung",
 				"text": "Am {{maintenanceDate}} ist die Plattform zwischen {{maintenanceStart}} und {{maintenanceEnd}} Uhr nicht erreichbar. Bereits geschriebene Nachrichten gehen nicht verloren."
+			},
+			"sessionDeletionScheduled": {
+				"title": "Chat wird gelöscht",
+				"text": "Eine ratsuchende Person hat diesen Chat oder ihr Konto gelöscht. Sie können den Verlauf noch lesen und bei Bedarf extern dokumentieren, bis {{readableUntil}} Uhr."
 			},
 			"sessionAskerDeleted": {
 				"title": "Gelöschte:r Ratsuchende:r",
@@ -3987,6 +4018,8 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Die Beratungsstellen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+			"loadErrorRetry": "Erneut versuchen",
 			"headline": "Beratungsstelle wählen",
 			"intro": {
 				"overline": "Warum hilft Ihnen auch online eine Beratungsstelle in Ihrer Nähe?",
@@ -6043,11 +6076,6 @@
 				"saveError": "Beim Werkzeugwechsel ist ein Problem aufgetreten. Bitte versuche es erneut."
 			},
 			"optionsPlaceholder": "Wähle eine Option...",
-			"share": {
-				"info": "Nur zugewiesene Berater_innen können die Inhalte der Ratsuchenden einsehen. Wenn Sie aus der Teamberatung auf die Inhalte zugreifen, sind die Ratsuchenden nicht vorausgewählt.",
-				"sharedContent": "Zu den geteilten Inhalten",
-				"title": "Sehen Sie hier, welche Inhalte mit Ihnen geteilt wurden."
-			},
 			"title": "Tools"
 		},
 		"header": {
@@ -6698,6 +6726,14 @@
 		}
 	},
 	"supervision": {
+		"history": {
+			"loadFailed": "Die beendete Supervision konnte nicht geladen werden.",
+			"title": "Beendete Supervision",
+			"notice": {
+				"title": "Nur zum Lesen",
+				"text": "Ratsuchende sehen diesen Chat nicht. Er wird zusammen mit dem Fall gelöscht."
+			}
+		},
 		"panel": {
 			"title": "Supervision",
 			"systemNotice": "Supervision durch {{name}} ist aktiv. Eine andere Supervisorin oder einen anderen Supervisor können Sie über das Plus neben dem Mail-Symbol anfragen.",
@@ -6816,6 +6852,7 @@
 	},
 	"inviteLink": {
 		"paused": "Dieser Link ist aktuell pausiert.",
+		"appointmentCancelled": "Dieser Termin wurde abgesagt.",
 		"error": {
 			"title": "Dieser Einladungslink kann nicht mehr verwendet werden",
 			"generic": "Der Einladungslink konnte nicht verwendet werden",
@@ -8055,15 +8092,13 @@
 				"text": "Dieser Link würde Sie hier abmelden und Sie wären nicht mehr live. Öffnen Sie ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"title": "Laufenden Live-Chat beenden?",
-			"description": "Sie können immer nur einen Live-Chat gleichzeitig führen. Wenn Sie diese Person annehmen, wird Ihr Live-Chat mit {{name}} beendet.",
-			"confirm": "Chat beenden und annehmen",
-			"cancel": "Abbrechen"
+		"running": {
+			"title": "Laufende Live-Chats: {{number}}",
+			"hint": "Bitte beenden Sie Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Ihr Live-Chat mit {{name}} läuft noch",
-			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren? Sie können immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Sie haben den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"endAndNext": "Chat beenden und nächste Person annehmen",
 			"end": "Chat beenden",
 			"keep": "Chat weiterlaufen lassen",
@@ -8786,6 +8821,7 @@
 			"title": "Wird mit dem Gastkonto gelöscht"
 		},
 		"deletedGuest": "Gast (gelöscht)",
+		"expiredNotice": "Nur lesen: Der Gastzugang ist abgelaufen. Der Gast kann hier keine Nachrichten mehr lesen.",
 		"signedOutNotice": "Ihr Gastkonto wurde nach dem Gespräch gelöscht. Sie wurden deshalb abgemeldet. Für ein weiteres Gespräch öffnen Sie bitte den Link Ihrer Beratung erneut.",
 		"chip": {
 			"guest": "Gastkonto"
@@ -9122,10 +9158,12 @@
 			"beepHint": "Ein leiser Ton 1 Minute vorher und 15 Sekunden vor Beginn"
 		},
 		"blockerMoved": "Sperrzeit verschoben auf {{date}}.",
+		"cancelledInvitation": "Termin abgesagt. Der Einladungslink zeigt das jetzt an.",
 		"cancelled": "Termin abgesagt. Die ratsuchende Person wird benachrichtigt.",
 		"cancelAsk": {
 			"title": "Termin absagen?",
 			"description": "{{name}}, {{time}}. {{name}} bekommt sofort eine Nachricht, dass der Termin abgesagt ist.",
+			"invitation": "{{time}}. Wer den Einladungslink öffnet, liest dann, dass der Termin abgesagt ist. Es wird keine Nachricht verschickt.",
 			"keep": "Nicht absagen",
 			"confirm": "Absagen"
 		},
@@ -9963,8 +10001,36 @@
 		"confirm": "Der Termin endet am nächsten Tag. Stimmt das?",
 		"confirmYes": "Ja, stimmt"
 	},
+	"aiImageConsent": {
+		"menu": "Einwilligungen",
+		"dialog": {
+			"title": "KI-Bildprüfung in diesem Gespräch",
+			"notice": "Bilder werden vor dem Anzeigen automatisch von einer KI (Mistral, EU) geprüft.",
+			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Sie stimmen einmal für dieses Gespräch zu und können die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen.",
+			"forwardTitle": "KI-Bildprüfung beim Weiterleiten",
+			"forwardDetails": "Sie stimmen für diese Chats zu, bevor das Bild dorthin geht: {{names}}. Sie können die Einwilligung jederzeit im jeweiligen Chat im Menü unter „Einwilligungen“ widerrufen.",
+			"confirm": "Zustimmen und senden"
+		},
+		"consents": {
+			"title": "Einwilligungen",
+			"description": "Ihre Einwilligungen für dieses Gespräch.",
+			"aiImageCheck": "KI-Bildprüfung",
+			"loading": "Wird geladen …",
+			"loadFailed": "Konnte nicht geladen werden. Bitte öffnen Sie die Einwilligungen später noch einmal.",
+			"given": "Erteilt",
+			"givenOn": "Erteilt am {{date}}",
+			"revokedOn": "Widerrufen am {{date}}",
+			"notGiven": "Nicht erteilt"
+		},
+		"error": {
+			"title": "Einwilligung nicht gespeichert",
+			"text": "Bitte versuchen Sie es noch einmal."
+		}
+	},
 	"sessionDeletion": {
 		"window": {
+			"seconds_one": "in {{count}} Sekunde",
+			"seconds_other": "in {{count}} Sekunden",
 			"minutes_one": "in {{count}} Minute",
 			"minutes_other": "in {{count}} Minuten",
 			"hours_one": "nach {{count}} Stunde",
@@ -9972,7 +10038,6 @@
 			"days_one": "nach {{count}} Tag",
 			"days_other": "nach {{count}} Tagen"
 		},
-		"unknownWindow": "nach Ablauf der Löschfrist",
 		"dueAt": "{{date}}, {{time}} Uhr",
 		"counsellor": {
 			"someone": "Die ratsuchende Person",
@@ -9999,14 +10064,31 @@
 			"menu": "Chat löschen",
 			"title": "Diesen Chat löschen?",
 			"text": "Der Chat wird {{window}} endgültig gelöscht; bis dahin können Sie das rückgängig machen.",
+			"textNow": "Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Der Chat wird endgültig gelöscht. Das lässt sich möglicherweise nicht rückgängig machen.",
 			"cancel": "Abbrechen",
 			"confirm": "Chat löschen",
 			"failedTitle": "Der Chat konnte nicht gelöscht werden.",
 			"failedText": "Bitte versuchen Sie es erneut."
 		},
+		"circle": {
+			"title": "Dieser Gesprächskreis wurde gelöscht",
+			"readableUntil": "Alle Termine sind abgesagt. Der Verlauf ist noch bis {{dueAt}} lesbar und wird danach endgültig gelöscht."
+		},
+		"deleteCircle": {
+			"menu": "Gesprächskreis löschen",
+			"title": "Diesen Gesprächskreis löschen?",
+			"text": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat bleibt im Archiv lesbar und wird {{window}} endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textNow": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird sofort endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Alle kommenden Termine werden sofort abgesagt, und alle im Kreis bekommen eine E-Mail. Der Chat wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+			"confirm": "Gesprächskreis löschen",
+			"failedTitle": "Der Gesprächskreis konnte nicht gelöscht werden."
+		},
 		"deleteAccount": {
 			"title": "Konto löschen?",
 			"text": "Ihr Konto und Ihre Chats werden {{window}} endgültig gelöscht; bis dahin kann Ihre Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"textNow": "Ihr Konto und Ihre Chats werden sofort endgültig gelöscht; Ihre Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Ihr Konto und Ihre Chats werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"password": "Passwort zur Bestätigung",
 			"passwordWrong": "Das Passwort ist nicht korrekt.",
 			"cancel": "Abbrechen",
@@ -10015,11 +10097,12 @@
 			"failedText": "Bitte versuchen Sie es erneut.",
 			"doneTitle": "Die Löschung läuft",
 			"doneText": "Ihr Konto ist spätestens am {{date}} vollständig gelöscht.",
-			"doneTextUnknownWindow": "Ihr Konto wird nach Ablauf der Löschfrist vollständig gelöscht.",
+			"doneTextUnknownWindow": "Ihr Konto wird vollständig gelöscht.",
+			"doneTextNow": "Ihr Konto wird jetzt vollständig gelöscht.",
 			"toHome": "Zur Startseite"
 		},
 		"liveChat": {
-			"window": "Ihre Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Ihre Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		},
 		"restoreRefused": {
 			"title": "Wiederherstellen nicht möglich",

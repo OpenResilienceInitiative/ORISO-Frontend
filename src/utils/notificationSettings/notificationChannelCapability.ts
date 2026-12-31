@@ -291,6 +291,12 @@ export const EVENT_CASES: ReadonlyArray<EventCase> = [
 			source: 'GroupChatLifecycleNotificationService'
 		})
 	),
+	{
+		eventType: 'group_chat.taken_over',
+		recipients: CONSULTANT,
+		emitted: true,
+		source: 'GroupChatLifecycleNotificationService.createTakenOverNotification'
+	},
 	// System (banner and tone follow the single system switch, not a row)
 	...['supervisor.added', 'supervisor.removed', 'supervisor.assigned'].map(
 		(eventType): EventCase => ({
@@ -323,6 +329,12 @@ export const EVENT_CASES: ReadonlyArray<EventCase> = [
 		recipients: CONSULTANT,
 		emitted: true,
 		source: 'ServiceNoticeConfirmation'
+	},
+	{
+		eventType: 'session.deletion_scheduled',
+		recipients: CONSULTANT,
+		emitted: true,
+		source: 'DeletionNoticeService'
 	},
 	{
 		eventType: 'session.asker_deleted',

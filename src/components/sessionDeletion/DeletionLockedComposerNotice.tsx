@@ -39,7 +39,7 @@ export interface DeletionLockedComposerNoticeProps {
 	viewer: 'counsellor' | 'seeker';
 	sessionId?: number;
 	/** The deletion was undone; the caller reloads the session. */
-	onUndone?: () => void;
+	onUndone?: () => void | Promise<void>;
 }
 
 /**
@@ -56,10 +56,12 @@ export const DeletionLockedComposerNotice = ({
 	onUndone
 }: DeletionLockedComposerNoticeProps) => {
 	const { t: translate, i18n } = useTranslation();
-	// The chats whose undo runs. The notice stays mounted when the reader opens
-	// another chat, whose undo must not wait for this one.
-	const [undoing, setUndoing] = useState<readonly number[]>([]);
-	const busy = sessionId !== undefined && undoing.includes(sessionId);
+	// The chats whose undo is on its way; they stay so after the restore. One
+	// per chat: the notice can serve another chat while a request runs.
+	const [undoingIds, setUndoingIds] = useState<ReadonlySet<number>>(
+		() => new Set()
+	);
+	const busy = sessionId !== undefined && undoingIds.has(sessionId);
 	const [now, checkTime] = useNowUntil(pending.dueAt);
 	// The chat this notice is shown for; none once it is closed. `onUndone`
 	// loads the chat it was made for, so it must not run after leaving it.
@@ -93,20 +95,24 @@ export const DeletionLockedComposerNotice = ({
 			checkTime();
 			return;
 		}
-		const settled = () =>
-			setUndoing((ids) => ids.filter((id) => id !== sessionId));
-		setUndoing((ids) => [...ids, sessionId]);
+		setUndoingIds((ids) => new Set(ids).add(sessionId));
 		appSnackbarStack.dismiss(UNDO_DELETION_FAILED_ID);
 		apiPutDearchive(sessionId, [
 			FETCH_ERRORS.CONFLICT_WITH_RESPONSE,
 			FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED
-		])
-			.then(() => {
-				settled();
-				if (openSessionId.current === sessionId) onUndone();
-			})
-			.catch((error: Response | Error) => {
-				settled();
+		]).then(
+			// Restored: the undo stays busy until the reload takes this notice
+			// away. A failed reload is not a failed undo; never restore twice.
+			() => {
+				if (openSessionId.current !== sessionId) return undefined;
+				return Promise.resolve(onUndone()).catch(() => undefined);
+			},
+			(error: Response | Error) => {
+				setUndoingIds((ids) => {
+					const rest = new Set(ids);
+					rest.delete(sessionId);
+					return rest;
+				});
 				const refused = isRefused(error);
 				if (refused) setRefusedFor(sessionId);
 				const text = refused ? 'undoTooLate' : 'undoFailed';
@@ -118,14 +124,15 @@ export const DeletionLockedComposerNotice = ({
 						t: translate
 					})
 				);
-			});
+			}
+		);
 	};
 
 	return (
 		<ReadOnlyComposerNotice
 			testId="deletion-locked-notice"
 			message={
-				viewer === 'counsellor'
+				viewer === 'counsellor' || pending.kind === 'circle'
 					? translate('sessionDeletion.counsellor.readOnly')
 					: day
 						? translate('sessionDeletion.seeker.lockedNotice', {

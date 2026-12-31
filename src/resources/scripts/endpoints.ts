@@ -209,12 +209,18 @@ export const endpoints = {
 	twoFactorAuthEmail: userServiceOrigin + '/service/users/2fa/email',
 	updateMessage: userServiceOrigin + '/service/messages/',
 	userData: userServiceOrigin + '/service/users/data',
+	mediaAiSenderConsents:
+		userServiceOrigin + '/service/users/media-ai-consent/room',
+	mediaAiPictureConsent:
+		userServiceOrigin + '/service/users/media-ai-consent/picture',
 	keepTemporaryAccount:
 		userServiceOrigin + '/service/users/temporary-account/keep',
 	eventNotifications:
 		userServiceOrigin + '/service/users/event-notifications',
 	doNotDisturb:
 		userServiceOrigin + '/service/users/notifications/do-not-disturb',
+	// #2976: consent to the AI image check, per person and room.
+	mediaAiConsent: userServiceOrigin + '/service/users/media-ai-consent',
 	userDataBySessionId: (sessionId: number) =>
 		userServiceOrigin + `/service/users/consultants/sessions/${sessionId}`,
 	userSessionsListView: '/sessions/user/view',

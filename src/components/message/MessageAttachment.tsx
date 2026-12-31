@@ -16,10 +16,17 @@ import {
 	useAuthenticatedMatrixMediaUrl
 } from '../../utils/matrixAuthenticatedMedia';
 import {
+	downloadAiScannedEncryptedMedia,
+	downloadOwnRiskEncryptedMedia,
 	downloadScannedEncryptedMedia,
 	isMediaContentScannerEnabled,
-	isMediaImageCheckEnabled
+	isMediaImageCheckEnabled,
+	isOwnRiskDownloadAvailable,
+	type MediaAiScanOutcome
 } from '../../services/mediaContentScanner';
+import { getOwnUploadPreview } from '../../utils/ownUploadPreviews';
+import { AiImageSafeLabel, type AiImageCheckState } from './AiImageCheckBadge';
+import { AiImageOwnRiskDialog } from './AiImageOwnRiskDialog';
 import {
 	NotificationsContext,
 	NOTIFICATION_TYPE_ERROR
@@ -36,6 +43,7 @@ import {
 } from '../imageViewer/imageGallery';
 import { useImageViewerLauncher } from '../imageViewer/useImageViewerLauncher';
 import type { ChatAttachment, ChatFile } from './chatAttachmentTypes';
+import type { SenderAiConsentState } from '../../hooks/useSenderAiConsent';
 import { voiceDurationMsFromFileName } from '../../utils/voiceMessageFileName';
 import {
 	isVoiceMessageHeard,
@@ -66,7 +74,34 @@ interface MessageAttachmentProps {
 	inlineDisplayEnabled?: boolean;
 	/** The sender knows their own recording, so it waits for Play. */
 	isOwnMessage?: boolean;
+	/**
+	 * #2976: the AI image check is on for this room (Träger × chat type,
+	 * resolved by the caller). Pictures then go through the AI scanner path
+	 * and their state comes from its outcome. Off keeps today's path exactly.
+	 */
+	aiImageCheckActive?: boolean;
+	/**
+	 * #2976: nobody knows yet whether the check is on for this room, because
+	 * the agency's settings are loading or could not be read. The picture is
+	 * withheld (fail-closed); no scanner is asked until the answer is there.
+	 */
+	aiImageCheckUnresolved?: 'loading' | 'unavailable';
+	/** Reads the agency's settings again after they were unavailable. */
+	onRetryAiImageCheckPolicy?: () => void;
+	/**
+	 * Whether the sender allowed the AI check of this picture (product
+	 * decision, 30 Dec 2026). Only `given` sends it to the AI; without it the
+	 * picture takes the virus-only path and is shown as not AI-checked.
+	 */
+	aiImageCheckConsent?: SenderAiConsentState;
+	/** Looks the consent up again before a picture is sent once more. */
+	onRecheckAiImageCheckConsent?: () => void;
+	/** Reports the safety mark for the time rail: checking, approved or none. */
+	onAiImageCheckChange?: (state: AiImageCheckState | null) => void;
 }
+
+/** Every AI image check outcome that does not release the picture. */
+type AiImageCheckRefusal = Exclude<MediaAiScanOutcome, { state: 'safe' }>;
 
 const NOT_ENCRYPTED = 'not_encrypted';
 const ENCRYPTED = 'encrypted';
@@ -77,11 +112,44 @@ const DECRYPTION_FINISHED = 'decryption_finished';
 interface AttachmentPreparation {
 	pending: boolean;
 	objectUrl: string | null;
+	/** Aborted when this picture or its check path is gone. */
+	unmounted: AbortController;
 }
+
+/**
+ * - `ai`: through the AI image check (#2976).
+ * - `notAiChecked`: the check is on, but the AI does not get this picture. It
+ *   goes the way of `plain` and says that no AI looked at it.
+ * - `held`: not known yet, nothing is fetched.
+ * - `plain`: everything the check is not about.
+ */
+type CheckPath = 'plain' | 'ai' | 'notAiChecked' | 'held';
+
+/**
+ * Which way a file has to take before it may be shown. The AI only gets
+ * encrypted pictures (the scanner path needs the file keys), and only with
+ * the sender's consent.
+ */
+const checkPathOf = (props: MessageAttachmentProps): CheckPath => {
+	const isPicture =
+		props.file.type?.startsWith('image/') ||
+		props.attachment.type === 'image';
+	const isEncrypted = Boolean(props.attachment.encryptedFile);
+	if (!isPicture) return 'plain';
+	if (!props.aiImageCheckActive) {
+		return isEncrypted && props.aiImageCheckUnresolved ? 'held' : 'plain';
+	}
+	if (!isEncrypted) return 'notAiChecked';
+	if (props.aiImageCheckConsent === 'loading') return 'held';
+	return props.aiImageCheckConsent === 'given' ? 'ai' : 'notAiChecked';
+};
 
 export const MessageAttachment = (props: MessageAttachmentProps) => {
 	const encryptedFile = props.attachment.encryptedFile;
-	// Attachment state belongs to the file, even when the message reuses this slot.
+	const checkPath = checkPathOf(props);
+	// Attachment state belongs to the file, even when the message reuses this
+	// slot — and to the check it went through: bytes the virus scan released
+	// must not pass for checked once the AI image check is on.
 	const attachmentKey =
 		encryptedFile || props.t === 'e2e'
 			? JSON.stringify([
@@ -89,7 +157,8 @@ export const MessageAttachment = (props: MessageAttachmentProps) => {
 					props.file.id,
 					props.file.type,
 					encryptedFile?.url ?? props.attachment.downloadUrl,
-					encryptedFile?.hashes?.sha256
+					encryptedFile?.hashes?.sha256,
+					checkPath
 				])
 			: undefined;
 
@@ -98,16 +167,19 @@ export const MessageAttachment = (props: MessageAttachmentProps) => {
 			key={attachmentKey}
 			contentProps={props}
 			releaseKey={attachmentKey}
+			checkPath={checkPath}
 		/>
 	);
 };
 
 const MessageAttachmentContent = ({
 	contentProps: props,
-	releaseKey
+	releaseKey,
+	checkPath
 }: {
 	contentProps: MessageAttachmentProps;
 	releaseKey?: string;
+	checkPath: CheckPath;
 }) => {
 	const { t: translate, i18n } = useTranslation();
 	const { addNotification } = React.useContext(NotificationsContext);
@@ -123,11 +195,14 @@ const MessageAttachmentContent = ({
 	React.useLayoutEffect(() => {
 		const owner: AttachmentPreparation = {
 			pending: false,
-			objectUrl: null
+			objectUrl: null,
+			unmounted: new AbortController()
 		};
 		preparation.current = owner;
 		return () => {
 			preparation.current = null;
+			// Also when the consent was withdrawn: the check path is the key.
+			owner.unmounted.abort();
 			// Release the URL even if its state update never committed.
 			if (owner.objectUrl) {
 				window.URL.revokeObjectURL(owner.objectUrl);
@@ -141,10 +216,26 @@ const MessageAttachmentContent = ({
 	const [scanVerdict, setScanVerdict] = React.useState<
 		'blocked' | 'error' | null
 	>(null);
+	const isAiImageCheck = checkPath === 'ai';
+	const isNotAiChecked = checkPath === 'notAiChecked';
+	// Fail-closed: the room's switch or the sender's consent is not known yet,
+	// so nothing is fetched.
+	const isAiCheckOpen = checkPath === 'held';
+	const isAiGated = isAiImageCheck || isAiCheckOpen;
+	/** Outcome of the AI image check when it did not release the picture. */
+	const [aiRefusal, setAiRefusal] =
+		React.useState<AiImageCheckRefusal | null>(null);
+	const [isOwnRiskDialogOpen, setIsOwnRiskDialogOpen] = React.useState(false);
+	const [isOwnRiskPending, setIsOwnRiskPending] = React.useState(false);
+	/** The own-risk copy: a download only, never shown inline. */
+	const [ownRiskUrl, setOwnRiskUrl] = React.useState<string | null>(null);
+	/** Names the own-risk request that may still answer; a retry ends it. */
+	const ownRiskRequest = React.useRef(0);
 	const decryptFile = useCallback(async () => {
 		const owner = preparation.current;
 		if (
 			!owner ||
+			isAiCheckOpen ||
 			owner.pending ||
 			owner.objectUrl ||
 			attachmentStatus === DECRYPTION_ERROR
@@ -193,6 +284,19 @@ const MessageAttachmentContent = ({
 		// errors keep the attachment withheld.
 		const scan = isMediaContentScannerEnabled();
 		try {
+			if (isAiImageCheck) {
+				const outcome = await downloadAiScannedEncryptedMedia(
+					matrixEncryptedFile,
+					owner.unmounted.signal
+				);
+				if (outcome.state === 'safe') {
+					finish(outcome.data);
+				} else if (isCurrent()) {
+					setAiRefusal(outcome);
+					setAttachmentStatus(ENCRYPTED);
+				}
+				return;
+			}
 			if (scan) {
 				const outcome =
 					await downloadScannedEncryptedMedia(matrixEncryptedFile);
@@ -226,6 +330,11 @@ const MessageAttachmentContent = ({
 			if (!isCurrent()) {
 				return;
 			}
+			if (isAiImageCheck) {
+				setAiRefusal({ state: 'unreachable', reason: 'client-error' });
+				setAttachmentStatus(ENCRYPTED);
+				return;
+			}
 			if (scan) {
 				setScanVerdict('error');
 				setAttachmentStatus(ENCRYPTED);
@@ -245,6 +354,8 @@ const MessageAttachmentContent = ({
 		}
 	}, [
 		attachmentStatus,
+		isAiCheckOpen,
+		isAiImageCheck,
 		matrixEncryptedFile,
 		props.file.type,
 		addNotification,
@@ -335,8 +446,12 @@ const MessageAttachmentContent = ({
 	const [revealed, setRevealed] = React.useState(false);
 	const mediaCheckState = props.mediaCheckState ?? 'safe';
 	const inlineDisplayEnabled = props.inlineDisplayEnabled ?? true;
+	// With the AI image check on, the check replaces the human reveal of a
+	// live-chat picture (#2976): it starts at once, nothing is shown before.
 	const revealedMediaState: MediaCheckState =
-		mediaCheckState === 'unchecked' && revealed ? 'safe' : mediaCheckState;
+		mediaCheckState === 'unchecked' && (revealed || isAiGated)
+			? 'safe'
+			: mediaCheckState;
 	// A scanner verdict outranks anything the event metadata claimed: it is the
 	// only judgement made on the actual bytes.
 	const effectiveMediaState: MediaCheckState =
@@ -383,11 +498,15 @@ const MessageAttachmentContent = ({
 	// W15: neither has an attachment released earlier in this session.
 	React.useEffect(() => {
 		if (
+			!isAiCheckOpen &&
 			((isMatrixEncryptedAttachment && isMediaContentScannerEnabled()) ||
+				isAiImageCheck ||
 				(isEncryptedAttachment && isAudio) ||
 				isAttachmentReleased(releaseKey)) &&
 			attachmentStatus === ENCRYPTED &&
 			scanVerdict === null &&
+			aiRefusal === null &&
+			ownRiskUrl === null &&
 			!isAwaitingReveal &&
 			!isVoiceWaiting
 		) {
@@ -396,11 +515,15 @@ const MessageAttachmentContent = ({
 	}, [
 		attachmentStatus,
 		decryptFile,
+		aiRefusal,
+		isAiCheckOpen,
+		isAiImageCheck,
 		isAudio,
 		isAwaitingReveal,
 		isEncryptedAttachment,
 		isMatrixEncryptedAttachment,
 		isVoiceWaiting,
+		ownRiskUrl,
 		releaseKey,
 		scanVerdict
 	]);
@@ -455,6 +578,14 @@ const MessageAttachmentContent = ({
 			Number.isFinite(sizeBytes)
 				? ` | ${formatAttachmentSize(sizeBytes, locale)}`
 				: null}
+			{isNotAiChecked && (
+				<>
+					{' | '}
+					<span>
+						{translate('attachments.aiImageCheck.notChecked')}
+					</span>
+				</>
+			)}
 		</>
 	);
 
@@ -467,7 +598,7 @@ const MessageAttachmentContent = ({
 				label: translate('attachments.gate.decrypting')
 			};
 		}
-		if (!isImage || !isMediaImageCheckEnabled()) {
+		if (!isImage || isNotAiChecked || !isMediaImageCheckEnabled()) {
 			return {
 				kind: 'working',
 				label: translate('attachments.gate.checking')
@@ -490,6 +621,135 @@ const MessageAttachmentContent = ({
 				}
 			]
 		};
+	};
+
+	// #2976: the safety mark in the time rail follows the real outcome.
+	const aiImageCheckReport: AiImageCheckState | null =
+		!isAiImageCheck ||
+		ownRiskUrl ||
+		effectiveMediaState === 'blocked' ||
+		effectiveMediaState === 'error'
+			? null
+			: attachmentStatus === DECRYPTION_FINISHED
+				? 'approved'
+				: aiRefusal
+					? null
+					: 'checking';
+	const onAiImageCheckChange = React.useRef(props.onAiImageCheckChange);
+	React.useEffect(() => {
+		onAiImageCheckChange.current = props.onAiImageCheckChange;
+	});
+	React.useEffect(() => {
+		if (isAiImageCheck) {
+			onAiImageCheckChange.current?.(aiImageCheckReport);
+		}
+	}, [aiImageCheckReport, isAiImageCheck]);
+
+	const confirmOwnRiskDownload = async () => {
+		setIsOwnRiskDialogOpen(false);
+		const owner = preparation.current;
+		if (!owner || !matrixEncryptedFile) {
+			return;
+		}
+		const request = ++ownRiskRequest.current;
+		setIsOwnRiskPending(true);
+		// The same file through the virus-only scanner (#2976).
+		const outcome =
+			await downloadOwnRiskEncryptedMedia(matrixEncryptedFile);
+		// A retry in the meantime asked for a new judgement of the picture;
+		// this copy belongs to the old one and must not open past it.
+		if (
+			preparation.current !== owner ||
+			ownRiskRequest.current !== request
+		) {
+			return;
+		}
+		setIsOwnRiskPending(false);
+		if (outcome.verdict === 'safe') {
+			const blob = new Blob([outcome.data], { type: props.file.type });
+			owner.objectUrl = window.URL.createObjectURL(blob);
+			setOwnRiskUrl(owner.objectUrl);
+		} else if (outcome.verdict === 'blocked') {
+			// The virus scan refused it too: nobody gets it.
+			setAiRefusal({
+				state: 'notSafe',
+				reason: outcome.reason,
+				retryable: false
+			});
+		} else {
+			setAiRefusal({ state: 'unreachable', reason: outcome.reason });
+		}
+	};
+
+	const aiGateStatus = (): AttachmentGateStatus => {
+		const retryLabel = translate('attachments.aiImageCheck.retry');
+		const onRetry = () => {
+			ownRiskRequest.current += 1;
+			setIsOwnRiskPending(false);
+			setAiRefusal(null);
+			if (isAiCheckOpen) {
+				props.onRetryAiImageCheckPolicy?.();
+			} else {
+				props.onRecheckAiImageCheckConsent?.();
+			}
+		};
+		const canRetry =
+			!isAiCheckOpen || Boolean(props.onRetryAiImageCheckPolicy);
+		// Own risk only where a virus-checked path exists to fetch it, and only
+		// once it is known that the check applies: the download is the answer to
+		// an open verdict, not a way around settings nobody could read.
+		const canOwnRisk = !isAiCheckOpen && isOwnRiskDownloadAvailable();
+		const riskyActionLabel = canOwnRisk
+			? translate('attachments.aiImageCheck.riskyDownload')
+			: undefined;
+		const onRiskyAction =
+			canOwnRisk && !isOwnRiskPending
+				? () => setIsOwnRiskDialogOpen(true)
+				: undefined;
+		const refusal =
+			aiRefusal?.state ??
+			(isAiCheckOpen && props.aiImageCheckUnresolved === 'unavailable'
+				? 'unreachable'
+				: undefined);
+		if (isAiCheckOpen && !refusal) {
+			// Whether the AI checks this picture is still being looked up.
+			return {
+				kind: 'working',
+				label: translate('attachments.gate.checkingImage')
+			};
+		}
+		switch (refusal) {
+			case 'notSafe':
+				return {
+					kind: 'blocked',
+					label: translate('attachments.aiImageCheck.notSafe'),
+					...(aiRefusal?.state === 'notSafe' &&
+						aiRefusal.retryable && { retryLabel, onRetry })
+				};
+			case 'uncertain':
+				return {
+					kind: 'uncertain',
+					label: translate('attachments.aiImageCheck.uncertain'),
+					riskyActionLabel,
+					onRiskyAction
+				};
+			case 'unreachable':
+				return {
+					kind: 'error',
+					label: translate('attachments.aiImageCheck.unavailable'),
+					...(canRetry && { retryLabel, onRetry }),
+					riskyActionLabel,
+					onRiskyAction
+				};
+			default:
+				return {
+					kind: 'working',
+					label: translate('attachments.aiImageCheck.checking'),
+					// Loops while the check runs (the one exception to
+					// play-once, product owner 10 Dec 2026).
+					overlay: <AiImageScanAnimation />
+				};
+		}
 	};
 
 	const gateAspectRatio =
@@ -555,6 +815,52 @@ const MessageAttachmentContent = ({
 							}
 				}
 			/>
+		);
+	}
+
+	if (isAiGated && ownRiskUrl) {
+		return (
+			<AttachmentCard
+				action={{
+					kind: 'download',
+					href: ownRiskUrl,
+					fileName: props.file.name
+				}}
+				icon={getAttachmentIcon(props.file.type)}
+				fileName={props.attachment.title}
+				meta={translate('attachments.aiImageCheck.ownRisk.ready')}
+				actionLabel={translate('attachments.download.aria', {
+					name: props.attachment.title
+				})}
+				actionHint={translate('attachments.download.hintImage')}
+			/>
+		);
+	}
+
+	if (isAiGated && attachmentStatus !== DECRYPTION_FINISHED) {
+		return (
+			<>
+				<AttachmentGate
+					mimeType={props.file.type}
+					fileName={props.attachment.title}
+					meta={fileMeta}
+					aspectRatio={gateAspectRatio}
+					status={aiGateStatus()}
+					// Only the sender's own copy from this device, never the
+					// recipient's: theirs is still with the scanner.
+					backdropUrl={
+						props.isOwnMessage
+							? getOwnUploadPreview(matrixEncryptedFile?.url)
+							: undefined
+					}
+				/>
+				<AiImageOwnRiskDialog
+					open={isOwnRiskDialogOpen}
+					fileName={props.attachment.title}
+					onConfirm={() => void confirmOwnRiskDownload()}
+					onCancel={() => setIsOwnRiskDialogOpen(false)}
+				/>
+			</>
 		);
 	}
 
@@ -650,7 +956,10 @@ const MessageAttachmentContent = ({
 						!showImagePreview && getAttachmentIcon(props.file.type)
 					}
 					fileName={props.attachment.title}
-					meta={fileMeta}
+					// #2976: cleared by the AI image check — shown and opened
+					// in place, marked safe instead of offered as a download.
+					meta={isAiImageCheck ? <AiImageSafeLabel /> : fileMeta}
+					hideActionIcon={isAiImageCheck && showImagePreview}
 					actionLabel={translate('attachments.download.aria', {
 						name: props.attachment.title
 					})}

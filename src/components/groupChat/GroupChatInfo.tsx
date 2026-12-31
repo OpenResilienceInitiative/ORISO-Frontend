@@ -26,6 +26,7 @@ import {
 	canEditGroupChatSettings,
 	canModerateGroupChat,
 	getStoppedGroupChatRemovalIds,
+	groupChatLeadName,
 	isV2GroupChatSession
 } from './groupChatHelpers';
 import { getGroupChatDate } from '../session/sessionDateHelpers';
@@ -35,7 +36,7 @@ import {
 	stopGroupChatSecurityOverlayItem,
 	stopGroupChatSuccessOverlayItem
 } from '../sessionMenu/sessionMenuHelpers';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import {
 	mobileListView,
 	mobileDetailView,
@@ -230,7 +231,7 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 			}
 			setRedirectToSessionsList(true);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		}
 	};
 
@@ -363,8 +364,21 @@ export const GroupChatInfo = ({ dialog = false }: { dialog?: boolean }) => {
 		'agency',
 		'hint'
 	];
-	// Who leads the group, who invites and what roles exist is for moderators.
+	// Everybody who joined sees who leads the group, also after a handover
+	// (#2974). Who created or invites and what roles exist is for moderators.
+	const leadName = scheduleOnly
+		? undefined
+		: groupChatLeadName(activeSession.item);
 	const m3Settings: GroupChatInfoSetting[] = [
+		...(leadName
+			? [
+					{
+						key: 'lead' as const,
+						label: translate('groupChat.info.settings.lead'),
+						value: leadName
+					}
+				]
+			: []),
 		...(showCreator && isCurrentUserModerator
 			? [
 					{

@@ -31,6 +31,14 @@ import {
 	resetTemporaryAccount
 } from '../temporaryAccount/temporaryAccountStore';
 
+const { clearStoredDraftKeys } = vi.hoisted(() => ({
+	clearStoredDraftKeys: vi.fn()
+}));
+vi.mock('../../services/draftKeyStore', () => ({
+	clearStoredDraftKeys,
+	getStoredDraftKeys: vi.fn(),
+	putStoredDraftKeys: vi.fn()
+}));
 vi.mock('../../api/apiLogoutKeycloak', () => ({
 	apiKeycloakLogout: vi.fn().mockResolvedValue(undefined)
 }));
@@ -89,6 +97,11 @@ const fakeMatrixService = () =>
 	}) as unknown as MatrixClientService & { logout: ReturnType<typeof vi.fn> };
 
 describe('teardownLocalSession', () => {
+	it('deletes the kept draft key with the login (#3140)', () => {
+		teardownLocalSession();
+		expect(clearStoredDraftKeys).toHaveBeenCalled();
+	});
+
 	let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, 'fetch'>>;
 
 	beforeEach(() => {

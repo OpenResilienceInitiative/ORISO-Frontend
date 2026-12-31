@@ -1,4 +1,6 @@
 import { useConversationFeatureSettings } from '../../hooks/useConversationFeatureSettings';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
+import { useSenderAiConsent } from '../../hooks/useSenderAiConsent';
 import { CarimatMessageContainer } from '../carimat/CarimatMessageContainer';
 import { AcceptanceAccessNotice } from '../caseHandover/AcceptanceAccessNotice';
 import { TemporaryMessageMarker } from '../temporaryAccount/TemporaryMessageMarker';
@@ -361,6 +363,13 @@ export interface MessageItem {
 	isNotice?: boolean;
 	/** P1 v2.0.21 (FE#2926): this message is a forwarded copy. */
 	forwarded?: ForwardOrigin | null;
+	/** The text cannot be read yet: still being opened, or without a key. */
+	isLocked?: boolean;
+	/**
+	 * #2976: Matrix id of the message a forwarded copy was made from; `null`
+	 * when the copy does not say, not set when this is no copy.
+	 */
+	forwardOriginEventId?: string | null;
 	/** #1827: this device has no room key for the message (not an error). */
 	undecryptableReason?: 'missing-key';
 	/** #1869: sent by a temporary account and deleted together with it. */
@@ -449,6 +458,11 @@ interface MessageItemComponentProps extends MessageItem {
 	onForward?: () => void;
 	/** While messages are picked for forwarding the row has no menu. */
 	selectionMode?: boolean;
+	/**
+	 * #2976: the row sits in a side room (supervision or the team chat), so
+	 * the AI image check follows that chat type's switch, as uploads do.
+	 */
+	sideRoom?: 'supervision' | 'team';
 }
 
 export const MessageItemComponent = ({
@@ -507,7 +521,9 @@ export const MessageItemComponent = ({
 	previewMode,
 	onForward,
 	selectionMode = false,
-	forwarded
+	forwarded,
+	forwardOriginEventId,
+	sideRoom
 }: MessageItemComponentProps) => {
 	const { t: translate, i18n } = useTranslation();
 	const inPreview = previewMode !== undefined;
@@ -833,9 +849,14 @@ export const MessageItemComponent = ({
 		handleDecryptionSuccess
 	]);
 
+	// Text that needs no decryption is shown in the update that brings it. The
+	// state above follows one render later, and the row would grow after the
+	// chat has already scrolled to its end.
+	const messageBody = isE2eeEnabled ? decryptedMessage : message;
+
 	const parsedMessage = useMemo(
-		() => parseMessagePrefixes(decryptedMessage),
-		[decryptedMessage]
+		() => parseMessagePrefixes(messageBody),
+		[messageBody]
 	);
 	/* #1188: a system notice belongs to the conversation, not to the account
 	   that happened to post it. Laid out as "mine", the takeover notice lost
@@ -1303,7 +1324,7 @@ export const MessageItemComponent = ({
 			);
 			return sanitizeHtml(preparedMessage, sanitizeHtmlDefaultOptions);
 		}
-		// `parsedMessage` is itself memoized on `decryptedMessage`, so this one
+		// `parsedMessage` is itself memoized on `messageBody`, so this one
 		// dependency already tracks every change to the decrypted body.
 	}, [parsedMessage.cleanedMessage, translate]);
 
@@ -1328,8 +1349,8 @@ export const MessageItemComponent = ({
 	   rather than fall through to the generic system-notification chrome, which
 	   would show a raw JSON blob. */
 	const isErstantwortEvent = useMemo(
-		() => isErstantwortMessage(decryptedMessage),
-		[decryptedMessage]
+		() => isErstantwortMessage(messageBody),
+		[messageBody]
 	);
 	const erstantwortModality = useMemo(
 		() => notificationConversationType(activeSession),
@@ -1582,8 +1603,7 @@ export const MessageItemComponent = ({
 	 * it is known and genuinely empty. Only the first must never be dressed up
 	 * as a finished message.
 	 */
-	const isBodyResolved =
-		decryptedMessage !== null && decryptedMessage !== undefined;
+	const isBodyResolved = messageBody !== null && messageBody !== undefined;
 
 	const getMessageDate = () => {
 		// Defence in depth (N-2): a message without a date must never send
@@ -1654,6 +1674,40 @@ export const MessageItemComponent = ({
 		effectiveFeatures,
 		mediaChatType
 	);
+	// #2976: the recipient's client picks the check path per room, from the
+	// Träger × chat type switch — mapped like media upload, side rooms
+	// included. The attachment reports the real outcome for the mark.
+	const aiImageScan = useMediaAiScan(
+		tenant?.settings,
+		sideRoom ?? mediaChatType
+	);
+	const aiImageCheckActive = aiImageScan.state === 'on';
+	// The AI only gets a picture whose sender allowed it when sending and has
+	// not revoked since (product decision, 30 Dec 2026). For a forwarded one
+	// that also goes for its first sender (31 Dec 2026).
+	const encryptedPicture = attachments?.find(
+		(attachment) =>
+			attachment.encryptedFile &&
+			(attachment.type === 'image' || file?.type?.startsWith('image/'))
+	)?.encryptedFile;
+	const senderAiConsent = useSenderAiConsent(
+		aiImageCheckActive && !sendFailed && Boolean(encryptedPicture),
+		{
+			roomId: rid,
+			senderId: userId,
+			messageTime,
+			eventId: _id,
+			contentUri: encryptedPicture?.url,
+			forwardOriginEventId
+		}
+	);
+	const [aiImageCheckOutcome, setAiImageCheckOutcome] =
+		useState<AiImageCheckState | null>(null);
+	// An outcome counts only while the check applies to this picture.
+	const aiImageCheckMark =
+		aiImageCheck ??
+		(senderAiConsent.state === 'given' ? aiImageCheckOutcome : null) ??
+		undefined;
 
 	const videoCallMessage: VideoCallMessageDTO = alias?.videoCallMessageDTO;
 	/* ADR-018 retires the FURTHER_STEPS renderer together with the alias path
@@ -2267,8 +2321,8 @@ export const MessageItemComponent = ({
 		>
 			{formatToHHMM(messageTime)}
 			{deliveryStatusInBubble}
-			{aiImageCheck && t !== 'rm' && (
-				<AiImageCheckBadge state={aiImageCheck} />
+			{aiImageCheckMark && t !== 'rm' && (
+				<AiImageCheckBadge state={aiImageCheckMark} />
 			)}
 			{/* Editing (m.replace, #435): marker next to the bubble timestamp. */}
 			{isEdited && (
@@ -2435,10 +2489,10 @@ export const MessageItemComponent = ({
 			case isE2EEActivatedMessage:
 				return <E2EEActivatedMessage />;
 			case isReassignmentMessage:
-				// `decryptedMessage` is the plaintext in E2EE and plain rooms alike.
+				// `messageBody` is the plaintext in E2EE and plain rooms alike.
 				return (
 					<HistoricalReassignMessage
-						message={decryptedMessage || ''}
+						message={messageBody || ''}
 						// Includes anonymous guests: no legal-name lookup (#1486).
 						isAsker={isAskerViewer}
 						isMySession={isMySession}
@@ -3053,6 +3107,25 @@ export const MessageItemComponent = ({
 											attachmentInlineDisplayEnabled
 										}
 										isOwnMessage={isMyMessage}
+										aiImageCheckActive={aiImageCheckActive}
+										aiImageCheckUnresolved={
+											aiImageScan.state === 'loading' ||
+											aiImageScan.state === 'unavailable'
+												? aiImageScan.state
+												: undefined
+										}
+										onRetryAiImageCheckPolicy={
+											aiImageScan.retry
+										}
+										aiImageCheckConsent={
+											senderAiConsent.state
+										}
+										onRecheckAiImageCheckConsent={
+											senderAiConsent.recheck
+										}
+										onAiImageCheckChange={
+											setAiImageCheckOutcome
+										}
 									/>
 								))}
 							{/* MSC2530: the text sent with the file, under it. */}
@@ -3453,7 +3526,7 @@ export const MessageItemComponent = ({
 				{getMessageDate()}
 				<ErstantwortMessage
 					readOnly={blocksLeavingActions}
-					rawMessage={decryptedMessage}
+					rawMessage={messageBody}
 					messageId={_id}
 					conversationType={erstantwortModality}
 					sessionId={activeSession?.item?.id}

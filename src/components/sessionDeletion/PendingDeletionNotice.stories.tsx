@@ -53,3 +53,13 @@ export const Dark: Story = {
 export const Phone: Story = {
 	globals: { viewport: { value: 'phone390' } }
 };
+
+/** #2730: what everybody in a deleted Gesprächskreis reads. */
+export const CircleDeleted: Story = {
+	args: { pending: { kind: 'circle', dueAt: '2026-12-25T09:00:00Z' } },
+	play: async ({ canvas }) => {
+		await expect(
+			canvas.getByTestId('pending-deletion-notice')
+		).toHaveTextContent(/25\.12\.2026/);
+	}
+};

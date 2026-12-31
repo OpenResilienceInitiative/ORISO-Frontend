@@ -1,4 +1,9 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"description": "Auf diesem Gerät liegt die einzige Kopie deines Ersatzschlüssels. Beim Abmelden wird sie hier gelöscht. Ohne den Schlüssel kannst du deine früheren Nachrichten auf einem neuen Gerät nicht lesen."
+		}
+	},
 	"personalDisplay": {
 		"viaSidebar": {
 			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet findest du diese Einstellungen weiterhin hier in deinem Profil."
@@ -91,6 +96,11 @@
 			"unchecked": "Bild aus anonymem Chat – noch nicht geprüft",
 			"reveal": "Bild anzeigen",
 			"blocked": "Von der Sicherheitsprüfung blockiert"
+		},
+		"aiImageCheck": {
+			"ownRisk": {
+				"text": "Die KI-Bildprüfung hat „{{name}}“ nicht freigegeben. Vor dem Download wird die Datei nur auf Viren geprüft; sie kann verstörende Inhalte zeigen. Du lädst sie auf eigenes Risiko herunter."
+			}
 		}
 	},
 	"banUser": {
@@ -563,6 +573,9 @@
 	"chat": {
 		"highlightSnippet": {
 			"ready": "Textausschnitt zur Antwort hinzugefügt"
+		},
+		"startFailed": {
+			"text": "Du kannst gerade keine Nachrichten lesen oder senden."
 		}
 	},
 	"message": {
@@ -736,6 +749,13 @@
 			}
 		},
 		"events": {
+			"groupChatTakenOver": {
+				"title": "Du hast eine Leitung übernommen",
+				"text": "Du leitest jetzt einen Gesprächskreis. Das Konto der bisherigen Leitung wurde gelöscht.",
+				"teamChat": {
+					"text": "Du leitest jetzt einen internen Gruppenchat. Das Konto der bisherigen Leitung wurde gelöscht."
+				}
+			},
 			"requestDenied": {
 				"title": "Anfrage abgelehnt",
 				"text": "Die Klient:innen-Anfrage wurde abgelehnt."
@@ -805,6 +825,9 @@
 				"audio": {
 					"text": "Eine Person möchte über deine Direkteinladung in deinen Audioanruf. Tritt dem Anruf bei, um sie einzulassen."
 				}
+			},
+			"sessionDeletionScheduled": {
+				"text": "Eine ratsuchende Person hat diesen Chat oder ihr Konto gelöscht. Du kannst den Verlauf noch lesen und bei Bedarf extern dokumentieren, bis {{readableUntil}} Uhr."
 			},
 			"directInvitationRenewalRequested": {
 				"text": "Eine Person möchte einen neuen Link zu deinem Termin."
@@ -1319,6 +1342,7 @@
 			}
 		},
 		"agencySelection": {
+			"loadError": "Die Beratungsstellen konnten nicht geladen werden. Bitte versuche es erneut.",
 			"intro": {
 				"overline": "Warum hilft Dir auch online eine Beratungsstelle in Deiner Nähe?",
 				"point3": "Dich gegebenenfalls auch vor Ort beraten kann."
@@ -2046,10 +2070,6 @@
 			},
 			"options": {
 				"saveError": "Beim Werkzeugwechsel ist ein Problem aufgetreten. Bitte versuche es erneut."
-			},
-			"share": {
-				"info": "Nur zugewiesene Berater_innen können die Inhalte der Ratsuchenden einsehen. Wenn Du aus der Teamberatung auf die Inhalte zugreifst, sind die Ratsuchenden nicht vorausgewählt.",
-				"title": "Sieh hier, welche Inhalte mit Dir geteilt wurden."
 			}
 		}
 	},
@@ -3541,12 +3561,12 @@
 				"text": "Dieser Link würde dich hier abmelden und du wärst nicht mehr live. Öffne ihn zum Testen bitte in einem privaten Fenster."
 			}
 		},
-		"oneAtATime": {
-			"description": "Du kannst immer nur einen Live-Chat gleichzeitig führen. Wenn du diese Person annimmst, wird dein Live-Chat mit {{name}} beendet."
+		"running": {
+			"hint": "Bitte beende Live-Chats, die abgeschlossen sind."
 		},
 		"leave": {
 			"title": "Dein Live-Chat mit {{name}} läuft noch",
-			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren? Du kannst immer nur einen Live-Chat gleichzeitig führen.",
+			"description": "Du hast den Live-Chat verlassen. Was soll mit ihm passieren?",
 			"finishFailed": "Der Live-Chat konnte nicht beendet werden. Bitte versuche es erneut."
 		},
 		"ended": {
@@ -3980,6 +4000,19 @@
 		},
 		"writeFailed": "Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal."
 	},
+	"aiImageConsent": {
+		"dialog": {
+			"forwardDetails": "Du stimmst für diese Chats zu, bevor das Bild dorthin geht: {{names}}. Du kannst die Einwilligung jederzeit im jeweiligen Chat im Menü unter „Einwilligungen“ widerrufen.",
+			"details": "So bekommt niemand ungewollt verstörende Bilder zu sehen. Du stimmst einmal für dieses Gespräch zu und kannst die Einwilligung jederzeit im Menü unter „Einwilligungen“ widerrufen."
+		},
+		"consents": {
+			"description": "Deine Einwilligungen für dieses Gespräch.",
+			"loadFailed": "Konnte nicht geladen werden. Bitte öffne die Einwilligungen später noch einmal."
+		},
+		"error": {
+			"text": "Bitte versuch es noch einmal."
+		}
+	},
 	"sessionDeletion": {
 		"seeker": {
 			"lockedNotice": "Du hast diesen Chat gelöscht. Er wird am {{day}} endgültig entfernt.",
@@ -3992,12 +4025,15 @@
 		},
 		"deleteAccount": {
 			"text": "Dein Konto und deine Chats werden {{window}} endgültig gelöscht; bis dahin kann deine Beratung die Chats noch lesen, aber nicht mehr antworten.",
+			"textNow": "Dein Konto und deine Chats werden sofort endgültig gelöscht; deine Beratung kann die Chats dann nicht mehr lesen. Das lässt sich nicht rückgängig machen.",
+			"textUnknown": "Dein Konto und deine Chats werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
 			"failedText": "Bitte versuche es erneut.",
 			"doneText": "Dein Konto ist spätestens am {{date}} vollständig gelöscht.",
-			"doneTextUnknownWindow": "Dein Konto wird nach Ablauf der Löschfrist vollständig gelöscht."
+			"doneTextUnknownWindow": "Dein Konto wird vollständig gelöscht.",
+			"doneTextNow": "Dein Konto wird jetzt vollständig gelöscht."
 		},
 		"liveChat": {
-			"window": "Deine Beratung kann den Chat noch bis {{dueAt}} lesen, danach wird er endgültig gelöscht."
+			"window": "Deine Beratung kann den Chat nach dem Beenden noch lesen; er wird {{window}} endgültig gelöscht."
 		}
 	}
 }

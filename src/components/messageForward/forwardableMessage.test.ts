@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { isForwardableMessage } from './forwardableMessage';
+import { isForwardableMessage, mayHoldPicture } from './forwardableMessage';
 
 describe('isForwardableMessage', () => {
 	it('allows text and files', () => {
@@ -54,5 +54,22 @@ describe('isForwardableMessage', () => {
 		]
 	])('refuses %s', (_label, message) => {
 		expect(isForwardableMessage(message as any)).toBe(false);
+	});
+});
+
+describe('mayHoldPicture (#2976)', () => {
+	const messages = [
+		{ _id: '$text' },
+		{ _id: '$pdf', attachments: [{ type: 'file' }] },
+		{ _id: '$photo', attachments: [{ type: 'image' }] },
+		{ _id: '$legacy', file: { type: 'image/png' } }
+	];
+	it.each([
+		[['$text', '$pdf'], false],
+		[['$text', '$photo'], true],
+		[['$legacy'], true],
+		[['$not-loaded'], true]
+	])('%j -> %s', (ids, expected) => {
+		expect(mayHoldPicture(messages, ids)).toBe(expected);
 	});
 });

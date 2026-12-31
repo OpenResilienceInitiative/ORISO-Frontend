@@ -126,6 +126,9 @@ vi.mock('../../api/apiGetSessionSupervisors', () => ({
 	apiGetSessionSupervisors: (...args: any[]) =>
 		boundary.getSupervisors(...args)
 }));
+vi.mock('../../api/apiGetSupervisionHistory', () => ({
+	apiGetSupervisionHistory: vi.fn(async () => [])
+}));
 vi.mock('../../api/apiGetSessionRooms', () => ({
 	apiGetSessionRoomBySessionId: (...args: any[]) =>
 		boundary.sessionRoom(...args),
@@ -2560,3 +2563,127 @@ it.each(
 	},
 	20000
 );
+
+// FE#3187: the composer always names the room it sent to, the client room
+// included. From the input field to the card and its retry, nothing mocked in
+// between: only the transport refuses the message.
+const FAILED_CARD = '.messageItem--sendFailed';
+const MAIN_PANE = '.chatStage__mainPane';
+const SIDE_PANE = '.chatStage__panel';
+const REFUSED_TEXT = 'Bis Dienstag um 10 Uhr';
+const refusedSends = [
+	['main chat', undefined, MAIN_PANE, SIDE_PANE, MAIN, null],
+	['thread', 'thread', SIDE_PANE, MAIN_PANE, MAIN, '$original'],
+	[
+		'supervision side chat',
+		'supervision',
+		SIDE_PANE,
+		MAIN_PANE,
+		SUPERVISION,
+		null
+	]
+] as const;
+const openAcceptedCase = (channel?: 'thread' | 'supervision') =>
+	openEnquiry(SESSION_LIST_TYPES.MY_SESSION, {
+		status: 2,
+		consultantUsername: 'consultant',
+		...(channel === 'supervision' ? withSideRoom('supervision') : {}),
+		threadChannel: channel === 'thread'
+	});
+const writeAndSend = async (
+	view: ReturnType<typeof openEnquiry>,
+	pane: string
+) => {
+	const editor = await waitFor(
+		() => {
+			const textbox = view.container.querySelector(
+				`${pane} [contenteditable="true"]`
+			);
+			if (
+				!textbox ||
+				!('editor' in textbox) ||
+				!(textbox.editor instanceof Editor)
+			) {
+				throw new Error(`No editor in ${pane}`);
+			}
+			return textbox.editor;
+		},
+		{ timeout: 15000 }
+	);
+	act(() => {
+		editor.commands.insertContent(REFUSED_TEXT);
+	});
+	const sendButton = await waitFor(() => {
+		const button = view.container.querySelector<HTMLButtonElement>(
+			`${pane} button[aria-label="enquiry.write.input.button.title"]`
+		);
+		expect(button?.disabled).toBe(false);
+		return button!;
+	});
+	fireEvent.click(sendButton);
+};
+const refuseOnce = () =>
+	vi
+		.spyOn(chatTransportService, 'sendTextMessage')
+		.mockRejectedValueOnce(
+			Object.assign(new Error('Forbidden'), {
+				errcode: 'M_FORBIDDEN',
+				httpStatus: 403
+			})
+		)
+		.mockResolvedValue({ success: true, event_id: '$sent' });
+
+it.each(refusedSends)(
+	'shows a refused text in the %s only there, and its retry sends to the same place',
+	async (_place, channel, pane, otherPane, roomId, threadRootId) => {
+		const send = refuseOnce();
+		const view = openAcceptedCase(channel);
+		await writeAndSend(view, pane);
+
+		const card = await waitFor(() => {
+			const node = view.container.querySelector(`${pane} ${FAILED_CARD}`);
+			expect(node).not.toBeNull();
+			return node!;
+		});
+		expect(view.container.querySelectorAll(FAILED_CARD)).toHaveLength(1);
+		expect(
+			view.container.querySelector(`${otherPane} ${FAILED_CARD}`)
+		).toBeNull();
+		expect(card.textContent).toContain('message.sendFailed.title');
+
+		fireEvent.click(
+			card.querySelector('.messageItem__sendFailedRetry') as Element
+		);
+		await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+		send.mock.calls.forEach(([sent]) =>
+			expect(sent).toMatchObject({
+				message: expect.stringContaining(REFUSED_TEXT),
+				matrixRoomId: roomId,
+				threadRootId
+			})
+		);
+		await waitFor(() =>
+			expect(view.container.querySelector(FAILED_CARD)).toBeNull()
+		);
+	},
+	30000
+);
+
+it('scrolls the main chat to the card of a refused text', async () => {
+	refuseOnce();
+	const view = openAcceptedCase();
+	await showsInMainPane(view, 'Meine vollständige Anfrage:');
+	const timeline = view.container.querySelector('#session-scroll-container')!;
+	// Its own mock: the shared prototype one already saw the first scroll.
+	const scrollTo = vi.fn();
+	timeline.scrollTo = scrollTo;
+
+	await writeAndSend(view, MAIN_PANE);
+
+	await waitFor(() =>
+		expect(
+			view.container.querySelector(`${MAIN_PANE} ${FAILED_CARD}`)
+		).not.toBeNull()
+	);
+	await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+}, 30000);

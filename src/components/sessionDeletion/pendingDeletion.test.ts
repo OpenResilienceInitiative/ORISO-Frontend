@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { canUndoDeletion, pendingDeletionOf } from './pendingDeletion';
+import {
+	canUndoDeletion,
+	isGuestAccessExpired,
+	pendingDeletionOf
+} from './pendingDeletion';
 import { restoreRefusalOf } from './restoreRefusal';
 
 describe('pendingDeletionOf', () => {
@@ -77,17 +81,11 @@ describe('pendingDeletionOf', () => {
 		).toEqual({ kind: 'account', dueAt: '2026-12-13T09:00:00Z' });
 	});
 
-	it('is nothing for an ordinary chat, a group or no session', () => {
+	it('is nothing for an ordinary chat or no session', () => {
 		expect(
 			pendingDeletionOf({
 				item: { deletionDueAt: null },
 				user: { deleted: false }
-			})
-		).toBeNull();
-		expect(
-			pendingDeletionOf({
-				isGroup: true,
-				item: { deletionDueAt: '2026-12-25T09:00:00Z' }
 			})
 		).toBeNull();
 		expect(pendingDeletionOf(undefined)).toBeNull();
@@ -113,6 +111,38 @@ describe('pendingDeletionOf', () => {
 	});
 });
 
+describe('isGuestAccessExpired', () => {
+	it('is true once the account of a direct-link guest is gone', () => {
+		expect(
+			isGuestAccessExpired({
+				user: { deleted: true, temporaryAccount: { deleted: true } }
+			})
+		).toBe(true);
+	});
+
+	it.each([
+		['a guest who still has access', { temporaryAccount: {} }],
+		[
+			'a guest whose account still runs',
+			{ deleted: true, temporaryAccount: { deleted: false } }
+		],
+		['a deleted registered account', { deleted: true }],
+		['no temporary account', { temporaryAccount: null }]
+	])('is false for %s', (_who, user) => {
+		expect(isGuestAccessExpired({ user })).toBe(false);
+	});
+
+	it('is false for a group chat or no session', () => {
+		expect(
+			isGuestAccessExpired({
+				isGroup: true,
+				user: { temporaryAccount: { deleted: true } }
+			})
+		).toBe(false);
+		expect(isGuestAccessExpired(null)).toBe(false);
+	});
+});
+
 describe('restoreRefusalOf', () => {
 	const response = (status: number, reason: string | null) =>
 		new Response(null, {
@@ -134,5 +164,25 @@ describe('restoreRefusalOf', () => {
 		expect(restoreRefusalOf(response(500, 'ACCOUNT_DELETED'))).toBeNull();
 		expect(restoreRefusalOf(new Error('CATCH_ALL'))).toBeNull();
 		expect(restoreRefusalOf(null)).toBeNull();
+	});
+});
+
+describe('pendingDeletionOf a Gesprächskreis (#2730)', () => {
+	it('is pending once its owner deleted it, and nobody undoes that', () => {
+		const pending = pendingDeletionOf({
+			isGroup: true,
+			item: { deletionDueAt: '2099-12-25T09:00:00Z' }
+		});
+		expect(pending).toEqual({
+			kind: 'circle',
+			dueAt: '2099-12-25T09:00:00Z'
+		});
+		expect(canUndoDeletion(pending)).toBe(false);
+	});
+
+	it('is not pending for any other group chat', () => {
+		expect(
+			pendingDeletionOf({ isGroup: true, item: { deletionDueAt: null } })
+		).toBeNull();
 	});
 });

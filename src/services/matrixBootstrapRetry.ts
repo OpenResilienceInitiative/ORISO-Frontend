@@ -1,3 +1,9 @@
+/** There is no chat to start for this account, so trying again does not help. */
+export class NoChatForAccountError extends Error {}
+
+/** The device login failed, so no key store is open yet and a new start is safe. */
+export class ChatLoginFailedError extends Error {}
+
 export class MatrixBootstrapThrottledError extends Error {
 	constructor(readonly retryAfterMs: number) {
 		super('Matrix device login is temporarily throttled');

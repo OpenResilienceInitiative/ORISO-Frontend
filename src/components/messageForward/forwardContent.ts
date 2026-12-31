@@ -24,6 +24,11 @@ export interface ForwardOrigin {
 	senderName: string;
 	/** Epoch ms of the original message. */
 	ts: number;
+	/**
+	 * Matrix id of the original message. Copies made before #2976 have none;
+	 * their pictures are not AI-checked.
+	 */
+	eventId?: string;
 }
 
 /** The media metadata of an `m.room.message` (`info`) a forward copies. */
@@ -85,6 +90,28 @@ export const isText = (value: string | undefined): value is string =>
 const asText = (value: string | undefined): string | undefined =>
 	isText(value) ? `${value}` : undefined;
 
+/* Matrix limits an event id to 255 bytes; it starts with "$". */
+const EVENT_ID = /^\$[\x21-\x7e]{1,254}$/;
+
+const readOriginEventId = (
+	content: ForwardMessageContent | null | undefined
+): string | undefined => {
+	const eventId = asText(content?.[FORWARD_CONTENT_KEY]?.eventId);
+	return eventId && EVENT_ID.test(eventId) ? eventId : undefined;
+};
+
+/**
+ * Which message a copy was made from (#2976): its id, `null` when the content
+ * says "forwarded" but not from which message, `undefined` when it does not
+ * say "forwarded" at all.
+ */
+export const readForwardOriginEventId = (
+	content: ForwardMessageContent | null | undefined
+): string | null | undefined =>
+	content?.[FORWARD_CONTENT_KEY] === undefined
+		? undefined
+		: (readOriginEventId(content) ?? null);
+
 export const readForwardOrigin = (
 	content: ForwardMessageContent | null | undefined
 ): ForwardOrigin | null => {
@@ -100,7 +127,12 @@ export const readForwardOrigin = (
 	) {
 		return null;
 	}
-	return { senderName: senderName.slice(0, MAX_SENDER_NAME), ts };
+	const eventId = readOriginEventId(content);
+	return {
+		senderName: senderName.slice(0, MAX_SENDER_NAME),
+		ts,
+		...(eventId && { eventId })
+	};
 };
 
 const copyInfo = (
@@ -151,6 +183,15 @@ export const buildForwardedContent = (
 	}
 	// A copy pings nobody: no mentions, and no keyword push for "@room".
 	forwarded['m.mentions'] = {};
-	forwarded[FORWARD_CONTENT_KEY] = readForwardOrigin(content) ?? origin;
+	// The first origin stays whole: one without an event id gets none here, or
+	// the person who passed it on would count as the one who sent it (#2976).
+	// That also holds for a marker whose name or time cannot be shown.
+	const first = readForwardOriginEventId(content);
+	const { eventId, ...shown } = readForwardOrigin(content) ?? origin;
+	const firstId = first === undefined ? eventId : first;
+	forwarded[FORWARD_CONTENT_KEY] = {
+		...shown,
+		...(firstId && { eventId: firstId })
+	};
 	return forwarded;
 };

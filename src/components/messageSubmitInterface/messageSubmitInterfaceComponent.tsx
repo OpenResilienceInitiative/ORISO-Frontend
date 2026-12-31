@@ -21,6 +21,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { SendButton } from './inputField/SendButton';
 import { hasMediaUploadFeature } from '../../utils/mediaUploadHelpers';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
+import { useAiImageConsentGate } from '../aiImageConsent/useAiImageConsentGate';
 import { simulatePracticeCallStart, usePracticeActive } from '../../practice';
 import { isPracticeDraftScope } from '../../practice/practiceDraftScopes';
 import { isOpaqueDraftScope } from '../../services/draftCryptography';
@@ -618,10 +620,17 @@ export const MessageSubmitInterfaceComponent = ({
 	}, []);
 	const handleComposerCardBlur = useCallback(
 		(event: React.FocusEvent<HTMLDivElement>) => {
-			if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-				clearAutoFocusMark();
-				setIsComposerSelected(false);
+			const card = event.currentTarget;
+			// Switching windows takes the focus without moving the cursor, and
+			// the browser gives it back: whose cursor it is must not change.
+			if (
+				card.contains(event.relatedTarget as Node) ||
+				card.contains(document.activeElement)
+			) {
+				return;
 			}
+			clearAutoFocusMark();
+			setIsComposerSelected(false);
 		},
 		[clearAutoFocusMark]
 	);
@@ -2425,6 +2434,11 @@ export const MessageSubmitInterfaceComponent = ({
 		userData?.temporaryAccount
 	);
 	const handleButtonClickRef = useRef<() => unknown>(() => undefined);
+	// #2976: the AI image check consent gate. It is set up further down,
+	// where the room's chat type is known; the send reads it from here.
+	const aiImageConsentGateRef = useRef<
+		(file: File | null, proceed: () => void) => boolean
+	>(() => false);
 
 	const handleButtonClick = useCallback(() => {
 		if (uploadProgress || isRequestInProgress || dearchivingRef.current) {
@@ -2468,6 +2482,16 @@ export const MessageSubmitInterfaceComponent = ({
 		if (isSessionArchived && !allowDearchive) {
 			// #1824: never re-open a conversation from outside it. Collected
 			// quotes wait behind the same gate as every other send.
+			return null;
+		}
+		// #2976: the first picture in a room with the AI image check on
+		// waits for the notice to be confirmed; cancel sends nothing.
+		if (
+			!recordedVoiceRef.current &&
+			aiImageConsentGateRef.current(attachmentSelected, () =>
+				handleButtonClickRef.current()
+			)
+		) {
 			return null;
 		}
 		// Check before handing off either quotes or a file. A login change
@@ -2960,6 +2984,38 @@ export const MessageSubmitInterfaceComponent = ({
 		!isPracticing &&
 		askerMessageTransport !== 'enquiry' &&
 		mediaUploadAllowed;
+	// #2976: consent and switch of the room the picture goes to, whoever
+	// writes. Everything a supervisor sends goes to the supervision room, by
+	// the same rule as the send itself (ADR-008).
+	const pictureRouting = resolveAsideTargetRoomId({
+		isAside: Boolean(isSupervisor),
+		clientRoomId: targetRoomId ?? resolvedChatSession.matrixRoomId,
+		supervisionRoomId
+	});
+	const aiImageScan = useMediaAiScan(
+		tenant?.settings,
+		isSupervisor || (accent === 'supervision' && !teamDiscussion)
+			? 'supervision'
+			: teamDiscussion
+				? 'team'
+				: activeSession.isGroup
+					? 'group'
+					: isAnonymousChat
+						? 'anonymous'
+						: 'oneOnOne'
+	);
+	// Unknown (loading, unavailable) may be on: ask rather than upload.
+	const aiImageConsentGate = useAiImageConsentGate(
+		pictureRouting.targetRoomId ?? undefined,
+		// Without a supervision room the send itself stops, before any upload.
+		hasUploadFunctionality &&
+			aiImageScan.state !== 'off' &&
+			!pictureRouting.abort,
+		{ destination: composerDestinationKey, file: attachmentSelected }
+	);
+	useEffect(() => {
+		aiImageConsentGateRef.current = aiImageConsentGate.gate;
+	}, [aiImageConsentGate.gate]);
 	const {
 		featureVoiceMessagesEnabled = true,
 		featureVoiceMessagesAnonymousChatsEnabled = true,
@@ -4852,6 +4908,13 @@ export const MessageSubmitInterfaceComponent = ({
 		) {
 			return;
 		}
+		// The window came back to the app's own cursor: nobody clicked or typed.
+		if (
+			event.type === 'focus' &&
+			event.currentTarget.hasAttribute(AUTO_FOCUS_ATTRIBUTE)
+		) {
+			return;
+		}
 		setIsComposerSelected(true);
 	};
 
@@ -5799,6 +5862,7 @@ export const MessageSubmitInterfaceComponent = ({
 				<Overlay item={e2eeOverlay} name={OVERLAY_E2EE} />
 			)}
 			{retentionGate.dialog}
+			{aiImageConsentGate.dialog}
 		</div>
 	);
 };

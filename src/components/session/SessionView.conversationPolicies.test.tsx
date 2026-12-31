@@ -1,6 +1,13 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor
+} from '@testing-library/react';
 import { Provider as JotaiProvider } from 'jotai';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
@@ -54,6 +61,14 @@ vi.mock('./SessionStream', () => ({
 				<output data-testid="policy-state">
 					{context?.agencyFeaturePolicy?.state ?? 'legacy'}
 				</output>
+				{context?.agencyFeaturePolicy?.retry && (
+					<button
+						type="button"
+						onClick={context.agencyFeaturePolicy.retry}
+					>
+						retry policy
+					</button>
+				)}
 				<output data-testid="video-allowed">
 					{String(
 						resolveCallFeatureGates(features, 'oneOnOne').video
@@ -168,6 +183,23 @@ it('keeps known-agency actions closed while loading and after a public API outag
 	});
 	expect(screen.getByTestId('policy-state').textContent).toBe('unavailable');
 	expect(screen.getByTestId('video-allowed').textContent).toBe('false');
+});
+it('reads the policy again on request after an outage', async () => {
+	runtimeTenant.settings = {};
+	vi.mocked(fetchData).mockRejectedValueOnce(new Error('Unavailable'));
+	render(view());
+	await waitFor(() =>
+		expect(screen.getByTestId('policy-state').textContent).toBe(
+			'unavailable'
+		)
+	);
+	vi.mocked(fetchData).mockResolvedValue([agency]);
+	fireEvent.click(screen.getByRole('button', { name: 'retry policy' }));
+	await waitFor(() =>
+		expect(screen.getByTestId('policy-state').textContent).toBe('ready')
+	);
+	expect(screen.getByTestId('video-allowed').textContent).toBe('true');
+	expect(screen.queryByRole('button', { name: 'retry policy' })).toBeNull();
 });
 it('drops an older A response after changing agencies A to B and back to A', async () => {
 	const first = deferred<AgencyDataInterface[]>();

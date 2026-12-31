@@ -35,24 +35,33 @@ export const useConversationFeatureSettings = (
  * start a call waits for this instead of reading "off" as a refusal
  * (FE#1050).
  */
-export const useConversationFeatureSettingsSettled = () => {
-	const context = useContext(ActiveSessionContext);
-	const policy = context?.agencyFeaturePolicy;
-	const tenantId = useSyncExternalStore(
-		subscribeToAuthenticatedTenant,
-		getAuthenticatedTenantId
-	);
-	if (!policy) return true;
-	if (policy.state === 'loading') return false;
-	// Without an agency the answer is final ("unavailable"); one for
-	// another agency or Träger is about to be replaced.
-	if (policy.agencyId === null) return true;
-	return (
-		policy.agencyId ===
-			resolveConversationAgencyId(context?.activeSession?.item) &&
-		(policy.tenantId === undefined || policy.tenantId === tenantId)
-	);
-};
+export const useConversationFeatureSettingsSettled = () =>
+	useConversationPolicyState() !== 'loading';
+
+/**
+ * How far the open conversation's agency policy is. Anything but `ready`
+ * means its features read as off without anybody having switched them off.
+ */
+export const useConversationPolicyState =
+	(): AgencyConversationPolicy['state'] => {
+		const context = useContext(ActiveSessionContext);
+		const policy = context?.agencyFeaturePolicy;
+		const tenantId = useSyncExternalStore(
+			subscribeToAuthenticatedTenant,
+			getAuthenticatedTenantId
+		);
+		if (!policy) return 'ready';
+		// Without an agency the answer is final ("unavailable"); one for
+		// another agency or Träger is about to be replaced.
+		if (policy.state === 'loading' || policy.agencyId === null) {
+			return policy.state;
+		}
+		const isCurrent =
+			policy.agencyId ===
+				resolveConversationAgencyId(context?.activeSession?.item) &&
+			(policy.tenantId === undefined || policy.tenantId === tenantId);
+		return isCurrent ? policy.state : 'loading';
+	};
 
 /** Pure core of the hook: a stale, loading or failed agency answer grants nothing. */
 export const resolveFeaturesForAgencyPolicy = (

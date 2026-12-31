@@ -21,8 +21,8 @@ export interface ReadOnlyComposerNoticeProps {
 
 /**
  * Takes the composer's place in a chat that is read-only for this viewer:
- * a case-handover co-access (#200, FE#2494) or a chat waiting for its
- * deletion (FE#2974). An <output> is a status: a screen reader hears the
+ * a case-handover co-access (#200, FE#2494), a chat waiting for its deletion
+ * or one whose guest access expired (FE#2974). An <output> is a status: a screen reader hears the
  * message when it appears.
  */
 export const ReadOnlyComposerNotice = ({

@@ -6,7 +6,14 @@
  * cannot be reintroduced silently.
  */
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
 import {
 	cleanup,
 	fireEvent,
@@ -286,14 +293,32 @@ vi.mock('../overlay/Overlay', () => ({
 		LOGOUT: 'LOGOUT'
 	}
 }));
+/* The legal dialog and the menu's legal entries stay inert unless a test
+   switches `legalMenu.entries` on; then the dialog's props are recorded. */
+const legalMenu = vi.hoisted(() => ({
+	entries: false,
+	modalProps: null as null | Record<string, unknown>
+}));
 vi.mock('../legalLinks/LegalLinkModal', () => ({
-	LegalLinkModal: () => <span />
+	LegalLinkModal: (props: Record<string, unknown>) => {
+		legalMenu.modalProps = props;
+		return <span />;
+	}
 }));
 vi.mock('../legalLinks/LegalLinkMenuIcon', () => ({
 	LegalLinkMenuIcon: () => <span />
 }));
 vi.mock('../legalLinks/LegalLinks', () => ({
-	default: () => <span />
+	default: ({
+		children
+	}: {
+		children: (label: string, url: string, rawLabel: string) => unknown;
+	}) =>
+		legalMenu.entries ? (
+			<>{children('label', '/datenschutz', 'raw.label')}</>
+		) : (
+			<span />
+		)
 }));
 vi.mock('../app/navigationHandler', () => ({
 	mobileListView: vi.fn()
@@ -1499,6 +1524,15 @@ describe('SessionListItemComponent: a circle that is over', () => {
 		expect(mark()).toBeNull();
 	});
 
+	it('says when a deleted circle goes (#2730)', () => {
+		renderItem(
+			circle(-2 * HOUR, { deletionDueAt: '2099-12-25T09:00:00Z' })
+		);
+		expect(
+			document.querySelector('[data-cy="pending-deletion-list-note"]')
+		).not.toBeNull();
+	});
+
 	it('never marks an Interna group', () => {
 		renderItem(circle(-2 * HOUR, { conversationType: 'INTERNAL_GROUP' }));
 		expect(mark()).toBeNull();
@@ -1645,6 +1679,108 @@ describe('SessionListItemComponent — list-card archive', () => {
 		);
 		fireEvent.click(screen.getByText('close-overlay'));
 		expect(sessionsDispatch).not.toHaveBeenCalled();
+	});
+
+	describe('of a running live chat (#3099)', () => {
+		const makeLiveChat = () => {
+			const session = makeSession();
+			return {
+				...session,
+				item: { ...session.item, registrationType: 'ANONYMOUS' }
+			};
+		};
+
+		it('asks first; cancel changes nothing', async () => {
+			renderItem(makeLiveChat());
+
+			clickArchive();
+
+			const overlay = await screen.findByTestId('overlay');
+			expect(overlay.textContent).toContain(
+				'chatFlyout.archiveLiveChatDescription'
+			);
+			fireEvent.click(screen.getByText('app.cancel'));
+
+			expect(screen.queryByTestId('overlay')).toBeNull();
+			expect(apiPutArchiveMock).not.toHaveBeenCalled();
+			expect(sessionsDispatch).not.toHaveBeenCalled();
+		});
+
+		it('archives after the confirmation', async () => {
+			apiPutArchiveMock.mockResolvedValue({});
+			renderItem(makeLiveChat());
+
+			clickArchive();
+			fireEvent.click(await screen.findByText('chatFlyout.archive'));
+
+			await screen.findByText('archive.overlay.session.success.copy');
+			expect(apiPutArchiveMock).toHaveBeenCalledTimes(1);
+			expect(apiPutArchiveMock).toHaveBeenCalledWith(202);
+		});
+	});
+});
+
+describe("SessionListItemComponent: the card menu opens the centre's legal texts (#3068)", () => {
+	beforeEach(() => {
+		legalMenu.entries = true;
+		legalMenu.modalProps = null;
+	});
+	afterEach(() => {
+		legalMenu.entries = false;
+	});
+
+	const asker = {
+		...makeUserData('asker-1'),
+		grantedAuthorities: [AUTHORITIES.ASKER_DEFAULT]
+	};
+
+	const openFirstLegalEntry = () => {
+		fireEvent.click(
+			screen.getByRole('button', {
+				name: 'groupChat.info.settings.headline'
+			})
+		);
+		fireEvent.click(screen.getAllByText('chatFlyout.privacyPolicy')[0]);
+	};
+
+	it('asks for the text of the centre and topic of a one-to-one conversation', () => {
+		renderItem(makeSession(), asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).toMatchObject({
+			scope: 'agency',
+			agencyId: 1,
+			topicId: 1
+		});
+	});
+
+	it('asks for the hosting centre and topic on a group card', () => {
+		const group = makeGroupSession({
+			active: true,
+			assignedAgencies: [{ id: 5, name: 'Beratungsstelle Mitte' }] as any
+		});
+		(group.item as { mainTopicId?: number }).mainTopicId = 7;
+		renderItem(group, asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).toMatchObject({
+			scope: 'agency',
+			agencyId: 5,
+			topicId: 7
+		});
+	});
+
+	it('keeps the tenant text when the conversation names no topic', () => {
+		const session = makeSession();
+		delete (session.item as { topic?: unknown }).topic;
+		renderItem(session, asker);
+
+		openFirstLegalEntry();
+
+		expect(legalMenu.modalProps).not.toBeNull();
+		expect(legalMenu.modalProps).not.toHaveProperty('scope');
 	});
 });
 

@@ -37,12 +37,41 @@ export const isGroupChatOwner = (
 	}
 };
 
+/**
+ * The public name of whoever leads the group now, for every participant
+ * (#2974). The server's participant list already applies the naming rule of
+ * the chat; a name it cannot resolve comes as the plain id and is left out.
+ */
+export const groupChatLeadName = (item?: {
+	participants?: {
+		consultantId?: string;
+		role?: string;
+		displayName?: string;
+	}[];
+}): string | undefined => {
+	const lead = item?.participants?.find(({ role }) => role === 'OWNER');
+	const name = lead?.displayName?.trim();
+	return name && name !== lead?.consultantId ? name : undefined;
+};
+
 export const canEditGroupChatSettings = (
 	activeSession: ExtendedSessionInterface,
 	userData?: GroupChatAuthorizationUser
 ): boolean =>
 	activeSession.isGroup === true &&
 	activeSession.item?.active === false &&
+	// FE#2730: a deleted circle waits read-only in the archive.
+	!activeSession.item?.deletionDueAt &&
+	getModality(activeSession) === Modality.SELF_HELP &&
+	isGroupChatOwner(activeSession, userData);
+
+/** FE#2730: only the owner deletes a self-help circle, running or not. */
+export const canDeleteCircle = (
+	activeSession: ExtendedSessionInterface,
+	userData?: GroupChatAuthorizationUser
+): boolean =>
+	activeSession.isGroup === true &&
+	!activeSession.item?.deletionDueAt &&
 	getModality(activeSession) === Modality.SELF_HELP &&
 	isGroupChatOwner(activeSession, userData);
 
@@ -61,15 +90,18 @@ interface GroupChatJoinViewOptions {
 	active?: boolean;
 	subscribed?: boolean;
 	isBanned: boolean;
+	/** FE#2730: deleted and readable in the archive; there is no start to wait for. */
+	isDeleted?: boolean;
 }
 
 export const shouldShowGroupChatJoinView = ({
 	isGroup,
 	active,
 	subscribed,
-	isBanned
+	isBanned,
+	isDeleted = false
 }: GroupChatJoinViewOptions): boolean =>
-	isGroup && (!active || !subscribed || isBanned);
+	isGroup && ((!active && !isDeleted) || !subscribed || isBanned);
 
 type ModalitySession = Parameters<typeof getModality>[0];
 

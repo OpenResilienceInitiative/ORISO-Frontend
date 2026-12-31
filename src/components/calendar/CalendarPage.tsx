@@ -56,6 +56,7 @@ import {
 } from './CalendarEntryGlyph';
 import {
 	entryActions,
+	isUnopenedInvitation,
 	openProposals,
 	ProposalNoLongerValid,
 	RequestedTimeTaken,
@@ -4343,7 +4344,9 @@ export const CalendarPage = ({
 					description={t(
 						cancelAsk.meeting
 							? 'calendar.meeting.cancelAsk'
-							: 'calendar.cancelAsk.description',
+							: isUnopenedInvitation(cancelAsk)
+								? 'calendar.cancelAsk.invitation'
+								: 'calendar.cancelAsk.description',
 						{
 							name: label(cancelAsk),
 							time: format(cancelAsk.start, cancelAsk.end)
@@ -4368,7 +4371,9 @@ export const CalendarPage = ({
 									message: t(
 										entry.meeting
 											? 'calendar.meeting.cancelled'
-											: 'calendar.cancelled'
+											: isUnopenedInvitation(entry)
+												? 'calendar.cancelledInvitation'
+												: 'calendar.cancelled'
 									)
 								});
 							},

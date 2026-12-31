@@ -6298,7 +6298,6 @@
 		"sourcePath": "src/resources/img/icons/new-window.svg",
 		"exportNames": [],
 		"usageFiles": [
-			"src/components/askerInfo/AskerInfoTools.tsx",
 			"src/components/help/HelpVideoCall.tsx",
 			"src/components/mobile/linkMenu/LinkMenu.tsx",
 			"src/components/profile/Documentation/index.tsx",

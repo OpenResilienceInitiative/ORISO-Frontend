@@ -18,7 +18,10 @@ import type {
 	ChatAttachment,
 	ChatFile
 } from '../components/message/chatAttachmentTypes';
-import { readForwardOrigin } from '../components/messageForward/forwardContent';
+import {
+	readForwardOrigin,
+	readForwardOriginEventId
+} from '../components/messageForward/forwardContent';
 import {
 	isMissingKeyDecryptionFailure,
 	isUndecryptedRoomEvent
@@ -269,6 +272,9 @@ export const formatMatrixTimelineEvent = (
 	if (passageReplies) {
 		baseMessage.passageReplies = passageReplies;
 	}
+	if (isUndecryptedEvent) {
+		baseMessage.isLocked = true;
+	}
 	if (isUndecryptedEvent && isMissingKeyDecryptionFailure(event)) {
 		// #1827: lets the timeline show an honest "not on this device" notice
 		// instead of the generic encrypted-message text.
@@ -282,6 +288,13 @@ export const formatMatrixTimelineEvent = (
 	}
 	if (forwarded) {
 		baseMessage.forwarded = forwarded;
+	}
+	// #2976: also for a marker that is not shown because it can not be read.
+	const forwardOriginEventId = isUndecryptedEvent
+		? undefined
+		: readForwardOriginEventId(content);
+	if (forwardOriginEventId !== undefined) {
+		baseMessage.forwardOriginEventId = forwardOriginEventId;
 	}
 	const callLifecycle = parseCallLifecycleMessage(content);
 	if (callLifecycle) {

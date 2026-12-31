@@ -5,6 +5,7 @@ import {
 	withPassageBlurs
 } from '../selectionReply/passageBlurEvents';
 import { supervisionSessionIdOf } from './supervisionSessionId';
+import { requestHistoryKeys } from './requestHistoryKeys';
 import { isTeamRoomKnownEmpty } from '../chatStage/teamPanelState';
 import { notificationConversationType } from '../erstantwort/notificationConversationType';
 import { isPendingCaseHandoverStatus } from '../../api/apiCaseHandover';
@@ -53,7 +54,7 @@ import { MessageItem } from '../message/MessageItemComponent';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import { Overlay, OVERLAY_FUNCTIONS, OverlayItem } from '../overlay/Overlay';
 import { Button, BUTTON_TYPES } from '../button/Button';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { ReactComponent as CheckIcon } from '../../resources/img/illustrations/check.svg';
 import { takeSelfLeave } from '../groupChat/selfLeaveGuard';
 import { ReactComponent as XIcon } from '../../resources/img/illustrations/x.svg';
@@ -101,9 +102,7 @@ import {
 } from '../notificationsCenter/activityEvent';
 import {
 	MATRIX_HISTORY_KEYS_IMPORTED_EVENT,
-	failedSessionKeys,
-	isUndecryptedRoomEvent,
-	matrixRoomHistoryKeyTransfer
+	isUndecryptedRoomEvent
 } from '../../services/matrixRoomHistoryKeyTransfer';
 import { DECRYPTION_GRACE_PERIOD_MS } from '../../utils/matrixDecryptionFailure';
 import {
@@ -126,17 +125,6 @@ const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const TIMELINE_REFRESH_WINDOW_MS = 120;
 /** Events read from a side room's (supervision, team) cached timeline. */
 const SIDE_ROOM_EVENT_WINDOW = 100;
-
-// Practice rooms (FE#1622) have no keys to fetch; parked in the real
-// key-transfer singleton they would be retried on the real client.
-// B10: asks only with an unreadable event in hand, naming its Megolm
-// session, so the service asks each room once unless a new session fails.
-const requestHistoryKeys = (roomId: string, events: readonly unknown[]) => {
-	if (isPracticeRoomId(roomId)) return;
-	const failedSessions = failedSessionKeys(events);
-	if (failedSessions.length === 0) return;
-	void matrixRoomHistoryKeyTransfer.requestKeys(roomId, { failedSessions });
-};
 
 interface SessionStreamProps {
 	readonly: boolean;
@@ -1820,7 +1808,7 @@ export const SessionStream = ({
 					(sessionListTab ? `?sessionListTab=${sessionListTab}` : '')
 			);
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		}
 	};
 

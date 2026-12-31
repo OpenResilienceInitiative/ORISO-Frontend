@@ -34,6 +34,7 @@ const sameDecision = (
 	if (a.session !== b.session) return false;
 	if (!sameComposerTarget(a.composerTarget, b.composerTarget)) return false;
 	if (a.caseHandoverStatus !== b.caseHandoverStatus) return false;
+	if (a.roomKind !== b.roomKind) return false;
 	const ca = a.capabilities;
 	const cb = b.capabilities;
 	if (!ca || !cb) return ca === cb;
