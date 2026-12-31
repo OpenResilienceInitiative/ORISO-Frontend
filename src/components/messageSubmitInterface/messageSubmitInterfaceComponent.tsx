@@ -4437,7 +4437,7 @@ export const MessageSubmitInterfaceComponent = ({
 			? getMatrixRoomId() || undefined
 			: undefined;
 	const liveMentionRoomId = sideMentionRoomId || internalMentionRoomId;
-	useLoadRoomMembers(liveMentionRoomId);
+	const liveMentionLoad = useLoadRoomMembers(liveMentionRoomId);
 	// The side room's own joins and leaves, for an open @ list.
 	const liveMentionMembershipVersion = useRoomMembershipVersion(
 		matrixClientService,
@@ -4447,6 +4447,15 @@ export const MessageSubmitInterfaceComponent = ({
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
 			: undefined;
+	// Until its people are in, a member would read as "not in chat".
+	const liveMentionRoom = readLiveMentionRoom();
+	const liveMentionState: 'ready' | 'loading' | 'error' =
+		!liveMentionRoomId ||
+		(liveMentionRoom && liveMentionRoom.membersLoaded?.() !== false)
+			? 'ready'
+			: liveMentionLoad === 'failed'
+				? 'error'
+				: 'loading';
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
@@ -4499,13 +4508,19 @@ export const MessageSubmitInterfaceComponent = ({
 				room
 			);
 		},
-		readDirectory: () =>
-			isInternalGroup
-				? roomMemberMentionDirectory(
-						readLiveMentionRoom(),
-						getCurrentMatrixUserId()
-					)
-				: agencyConsultantDirectory,
+		readDirectory: () => {
+			if (isInternalGroup) {
+				return roomMemberMentionDirectory(
+					readLiveMentionRoom(),
+					getCurrentMatrixUserId()
+				);
+			}
+			// Centre colleagues are flagged against the room's people, so
+			// none are listed until those are in.
+			return liveMentionState === 'loading'
+				? new Map()
+				: agencyConsultantDirectory;
+		},
 		// The conversation's own people need no centre list: only "no list
 		// by design" (advice seekers, live chat) still shows as such. Until
 		// the room is in the client (and, for a group, its full membership),
@@ -4515,7 +4530,9 @@ export const MessageSubmitInterfaceComponent = ({
 				? 'unavailable'
 				: conversationScope
 					? conversationMentionState
-					: mentionDirectoryState,
+					: liveMentionState !== 'ready'
+						? liveMentionState
+						: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4540,6 +4557,7 @@ export const MessageSubmitInterfaceComponent = ({
 		roomMembershipVersion,
 		liveMentionMembershipVersion,
 		participantsMembersLoad,
+		liveMentionState,
 		mentionDirectoryState
 	]);
 

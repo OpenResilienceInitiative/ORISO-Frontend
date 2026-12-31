@@ -290,3 +290,71 @@ it('lists the supervision room members first and as in the chat', async () => {
 	expect(rows[0]).not.toContain(en.message.mention.notInChat);
 	expect(rows[1]).toContain(en.message.mention.notInChat);
 });
+
+it('calls nobody "not in chat" before the side room members have loaded (#3166)', async () => {
+	const SIDE_ROOM_ID = '!supervision:example.org';
+	const client = liveRoom();
+	const clientChat = client.service.getClient().getRoom();
+	let loaded = false;
+	let finishLoading: () => void = () => undefined;
+	const loading = new Promise<void>((resolve) => {
+		finishLoading = resolve;
+	});
+	const sideMembers = () => [
+		{ userId: '@bart:beratung.local', membership: 'join' },
+		...(loaded
+			? [{ userId: '@sophie.super:beratung.local', membership: 'join' }]
+			: [])
+	];
+	const sideRoom = {
+		roomId: SIDE_ROOM_ID,
+		getMembers: sideMembers,
+		getJoinedMembers: sideMembers,
+		membersLoaded: () => loaded
+	};
+	const roomFor = (roomId: string) =>
+		(roomId === SIDE_ROOM_ID ? sideRoom : clientChat) as any;
+	vi.spyOn(chatTransportService, 'getMatrixRoom').mockImplementation(roomFor);
+	client.service.getClient().getRoom = roomFor;
+	vi.spyOn(chatTransportService, 'loadMatrixRoomMembers').mockImplementation(
+		async () => {
+			await loading;
+			loaded = true;
+			return sideMembers() as any;
+		}
+	);
+	vi.spyOn(consultants, 'fetchAgencyConsultantList').mockResolvedValue([
+		{
+			consultantId: 'c-2',
+			displayName: 'Sophie Super',
+			username: 'sophie.super',
+			matrixUserId: '@sophie.super:beratung.local'
+		}
+	] as any);
+
+	const openMentions = renderComposer(client, {
+		activeSession: {
+			...session,
+			isGroup: false,
+			isSession: true,
+			item: {
+				...session.item,
+				agencyId: 1,
+				conversationType: Modality.AGENCY_COUNSELLING
+			}
+		},
+		targetRoomId: SIDE_ROOM_ID
+	});
+	const listText = await openMentions();
+
+	await waitFor(() =>
+		expect(consultants.fetchAgencyConsultantList).toHaveBeenCalled()
+	);
+	await act(async () => {});
+	expect(listText()).not.toContain(en.message.mention.notInChat);
+
+	await act(async () => finishLoading());
+
+	await waitFor(() => expect(listText()).toMatch(/Sophie Super/));
+	expect(listText()).not.toContain(en.message.mention.notInChat);
+});

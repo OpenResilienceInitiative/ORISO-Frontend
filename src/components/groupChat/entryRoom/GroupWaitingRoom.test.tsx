@@ -1155,3 +1155,39 @@ describe('GroupWaitingRoom: deletion while a sub-page is open', () => {
 		expect(back).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('GroupWaitingRoom: deletion while the consent is being saved', () => {
+	afterEach(cleanup);
+
+	it('sends no join request', async () => {
+		let save: () => void = () => undefined;
+		apiPatchUserData.mockImplementationOnce(
+			() =>
+				new Promise<void>((resolve) => {
+					save = resolve;
+				})
+		);
+		const onJoin = vi.fn();
+		const room = (deletionDueAt?: string) => (
+			<GroupWaitingRoom
+				topicName="Trauerbegleitung"
+				plannedStart={null}
+				rules={[]}
+				active
+				onJoin={onJoin}
+				deletionDueAt={deletionDueAt}
+				nowMs={NOW}
+			/>
+		);
+		const { rerender } = render(room());
+		fireEvent.click(screen.getByTestId('group-entry-join'));
+		fireEvent.click(screen.getByRole('checkbox'));
+		fireEvent.click(screen.getByTestId('group-entry-join'));
+		await waitFor(() => expect(apiPatchUserData).toHaveBeenCalled());
+
+		rerender(room('2026-09-20T09:00:00Z'));
+		await act(async () => save());
+
+		expect(onJoin).not.toHaveBeenCalled();
+	});
+});

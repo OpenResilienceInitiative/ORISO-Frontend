@@ -276,6 +276,11 @@ export const GroupWaitingRoom = ({
 	// `saving` only disables the button after the next render; two quick
 	// presses before it would record and join twice.
 	const inFlight = useRef(false);
+	// The press that started the save may predate the deletion.
+	const deletedRef = useRef(deleted);
+	useEffect(() => {
+		deletedRef.current = deleted;
+	}, [deleted]);
 	const joinAfterConsent = () => {
 		if (!groupConsent.readable || inFlight.current) return false;
 		inFlight.current = true;
@@ -283,7 +288,7 @@ export const GroupWaitingRoom = ({
 		setSaveFailed(false);
 		return groupConsent
 			.record()
-			.then(() => onJoin())
+			.then(() => (deletedRef.current ? false : onJoin()))
 			.catch(() => {
 				setSaveFailed(true);
 				return false;
