@@ -208,6 +208,8 @@ export const endpoints = {
 	userData: userServiceOrigin + '/service/users/data',
 	mediaAiSenderConsents:
 		userServiceOrigin + '/service/users/media-ai-consent/room',
+	mediaAiPictureConsent:
+		userServiceOrigin + '/service/users/media-ai-consent/picture',
 	keepTemporaryAccount:
 		userServiceOrigin + '/service/users/temporary-account/keep',
 	eventNotifications:

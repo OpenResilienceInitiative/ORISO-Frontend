@@ -51,7 +51,10 @@ const deployment = vi.hoisted(() => ({
 	tenantSettings: {} as Record<string, unknown>
 }));
 const isCoveredBySenderAiConsent = vi.hoisted(() => vi.fn());
-vi.mock('../../services/mediaAiSenderConsent', () => ({
+vi.mock('../../services/mediaAiSenderConsent', async (original) => ({
+	...(await original<
+		typeof import('../../services/mediaAiSenderConsent')
+	>()),
 	isCoveredBySenderAiConsent
 }));
 vi.mock('../../resources/scripts/runtimeConfig', async (original) => ({
@@ -119,8 +122,10 @@ const renderRow = (
 		isGroup = false,
 		sideRoom,
 		policy,
-		encrypted = false
+		encrypted = false,
+		row = {}
 	}: {
+		row?: Partial<React.ComponentProps<typeof MessageItemComponent>>;
 		encrypted?: boolean;
 		policy?: Partial<AgencyConversationPolicy>;
 		conversationType?: string;
@@ -162,6 +167,8 @@ const renderRow = (
 						],
 						file: { name: 'photo.png', type: 'image/png' }
 					})}
+					_id="$photo"
+					{...row}
 					sideRoom={sideRoom}
 				/>
 			</WithPolicy>
@@ -191,12 +198,55 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 			await act(async () => {});
 
 			expect(isCoveredBySenderAiConsent).toHaveBeenCalledTimes(1);
-			expect(isCoveredBySenderAiConsent).toHaveBeenCalledWith({
-				roomId: '!room:example.org',
-				senderId: MOCK_ASKER_MATRIX_ID,
-				sentAt: 1767000000000
-			});
+			expect(isCoveredBySenderAiConsent).toHaveBeenCalledWith(
+				{
+					roomId: '!room:example.org',
+					senderId: MOCK_ASKER_MATRIX_ID,
+					sentAt: 1767000000000,
+					eventId: '$photo',
+					contentUri: 'mxc://hs/media-1',
+					forwardOriginEventId: undefined
+				},
+				{ fresh: false }
+			);
 			expect(attachmentProps.last?.aiImageCheckConsent).toBe('given');
+		});
+
+		it.each(['$original', null])(
+			'names the first message of a forwarded picture (%s)',
+			async (forwardOriginEventId) => {
+				renderRow(checkOn, {
+					encrypted: true,
+					row: { forwardOriginEventId }
+				});
+				await act(async () => {});
+
+				expect(isCoveredBySenderAiConsent).toHaveBeenCalledWith(
+					expect.objectContaining({ forwardOriginEventId }),
+					{ fresh: false }
+				);
+			}
+		);
+
+		it('waits for the real id of a picture that is still being sent', async () => {
+			renderRow(checkOn, {
+				encrypted: true,
+				row: { _id: '~!room:example.org:m1' }
+			});
+			await act(async () => {});
+
+			expect(isCoveredBySenderAiConsent).not.toHaveBeenCalled();
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('loading');
+		});
+
+		it('does not wait for the id of a picture that was never sent', async () => {
+			renderRow(checkOn, {
+				encrypted: true,
+				row: { _id: '~!room:example.org:m1', sendFailed: true }
+			});
+			await act(async () => {});
+
+			expect(attachmentProps.last?.aiImageCheckConsent).toBe('missing');
 		});
 
 		it('tells the attachment when there is none', async () => {
@@ -216,6 +266,11 @@ describe('MessageItemComponent with the AI image check (#2976)', () => {
 			expect(attachmentProps.last?.aiImageCheckConsent).toBe('loading');
 			await act(async () => {});
 			expect(attachmentProps.last?.aiImageCheckConsent).toBe('missing');
+			// Not the shared answer from a moment ago.
+			expect(isCoveredBySenderAiConsent).toHaveBeenLastCalledWith(
+				expect.anything(),
+				{ fresh: true }
+			);
 		});
 
 		it('asks nobody while the check is off or no picture could be sent', async () => {

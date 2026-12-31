@@ -748,6 +748,26 @@ describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
 		});
 	});
 
+	it.each([
+		[{ senderName: 'Marge', ts: 1765400000000, eventId: '$a' }, '$a'],
+		[{ senderName: 'Marge', ts: 1765400000000 }, null],
+		[{ senderName: 7 }, null]
+	])(
+		'says which message a copy was made from, or that it is not known (#2976)',
+		(marker, expected) => {
+			const formatted = formatMatrixTimelineEvent(
+				makeEvent({
+					'msgtype': 'm.text',
+					'body': 'Hallo',
+					'org.oriso.forwarded': marker
+				}),
+				null,
+				'encrypted'
+			);
+			expect(formatted.forwardOriginEventId).toBe(expected);
+		}
+	);
+
 	it('marks an m.notice so it cannot be picked for forwarding', () => {
 		const formatted = formatMatrixTimelineEvent(
 			makeEvent({ msgtype: 'm.notice', body: 'Wartung' }),
@@ -764,5 +784,6 @@ describe('forwarded messages (P1 v2.0.21, FE#2926)', () => {
 			'encrypted'
 		);
 		expect(formatted.forwarded).toBeUndefined();
+		expect(formatted).not.toHaveProperty('forwardOriginEventId');
 	});
 });

@@ -630,11 +630,12 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 			await screen.findByText('attachments.aiImageCheck.unavailable');
 			expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
 			expect(screen.queryByRole('img')).toBeNull();
+			// No own-risk way past settings nobody could read.
 			expect(
-				screen.getByRole('button', {
+				screen.queryByRole('button', {
 					name: 'attachments.aiImageCheck.riskyDownload'
 				})
-			).toBeTruthy();
+			).toBeNull();
 			fireEvent.click(
 				screen.getByRole('button', {
 					name: 'attachments.aiImageCheck.retry'

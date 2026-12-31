@@ -688,8 +688,10 @@ const MessageAttachmentContent = ({
 		};
 		const canRetry =
 			!isAiCheckOpen || Boolean(props.onRetryAiImageCheckPolicy);
-		// Own risk only where a virus-checked path exists to fetch it.
-		const canOwnRisk = isOwnRiskDownloadAvailable();
+		// Own risk only where a virus-checked path exists to fetch it, and only
+		// once it is known that the check applies: the download is the answer to
+		// an open verdict, not a way around settings nobody could read.
+		const canOwnRisk = !isAiCheckOpen && isOwnRiskDownloadAvailable();
 		const riskyActionLabel = canOwnRisk
 			? translate('attachments.aiImageCheck.riskyDownload')
 			: undefined;
