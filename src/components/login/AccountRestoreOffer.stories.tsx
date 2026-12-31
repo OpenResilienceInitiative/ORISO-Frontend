@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import type { RestoreAccountOutcome } from '../../api/apiPostRestoreAccount';
+import { Button, BUTTON_TYPES } from '../button/Button';
 import { AccountRestoreOffer } from './AccountRestoreOffer';
 import './login.styles.scss';
 
@@ -69,5 +70,41 @@ export const LoginBusy: Story = {
 	args: { disabled: true },
 	play: async ({ canvas }) => {
 		await expect(canvas.getByRole('button')).toBeDisabled();
+	}
+};
+
+/**
+ * Inside the login form, next to its main button: "Login" stays the one
+ * filled button and "Restore account" is outlined by the shared secondary
+ * button states.
+ */
+export const InTheLoginForm: Story = {
+	render: (args) => (
+		<div className="loginForm">
+			<AccountRestoreOffer {...args} />
+			<Button
+				type="button"
+				item={{ label: 'Login', type: BUTTON_TYPES.PRIMARY }}
+				buttonHandle={() => undefined}
+			/>
+		</div>
+	),
+	play: async ({ canvas }) => {
+		const [restore, login] = canvas.getAllByRole('button');
+		const transparent = 'rgba(0, 0, 0, 0)';
+
+		await expect(getComputedStyle(restore).backgroundColor).toBe(
+			transparent
+		);
+		await expect(getComputedStyle(restore).borderTopWidth).toBe('2px');
+		await expect(getComputedStyle(restore).boxShadow).toBe('none');
+		await expect(getComputedStyle(login).backgroundColor).not.toBe(
+			transparent
+		);
+		await expect(getComputedStyle(login).borderTopWidth).toBe('0px');
+		// Same shape as the main button.
+		await expect(getComputedStyle(restore).borderRadius).toBe(
+			getComputedStyle(login).borderRadius
+		);
 	}
 };

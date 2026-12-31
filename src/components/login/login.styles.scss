@@ -435,13 +435,20 @@ $link-hover-text-decoration: $link-text-decoration !default;
 			margin-top: $grid-base-two;
 		}
 		padding: 15px 24px;
-		background: var(--m3-primary, #a5000a);
-		border: none;
 		border-radius: 28px;
-		color: var(--m3-on-primary, #ffffff);
 		font-size: 15px;
 		font-weight: 600;
 		letter-spacing: 0.3px;
+	}
+
+	// The filled skin of the form's main button. A secondary button keeps
+	// the shared outlined states of button.styles.scss, so "Login" stays the
+	// one filled button (#3064). `:where` keeps the specificity of the rule
+	// this was split from.
+	.button__item:where(:not(.button__secondary)) {
+		background: var(--m3-primary, #a5000a);
+		border: none;
+		color: var(--m3-on-primary, #ffffff);
 		box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
 		box-shadow: 0 4px 15px
 			color-mix(in srgb, var(--m3-primary, #a5000a) 30%, transparent);
@@ -473,31 +480,10 @@ $link-hover-text-decoration: $link-text-decoration !default;
 		}
 	}
 
-	// #3064: "Restore account" is a second, rarer way on. It keeps the size
-	// of the login button but is outlined, so "Login" stays the one filled
-	// button. After the rule above, which fills every button of the form.
+	// #3064: "Restore account" keeps the size of the login button and is
+	// outlined by the shared secondary button states (see the skin above).
 	&__accountRestore .button__item {
 		margin-top: 0;
-		background: transparent;
-		border: 2px solid var(--m3-primary, #a5000a);
-		color: var(--oriso-primary-text, var(--m3-primary, #a5000a));
-		box-shadow: none;
-
-		&:hover:not(:disabled) {
-			background: color-mix(
-				in srgb,
-				var(--m3-primary, #a5000a) 8%,
-				transparent
-			);
-			box-shadow: none;
-			transform: none;
-		}
-
-		&:disabled {
-			background: transparent;
-			border-color: var(--m3-outline-variant, #c4c7c7);
-			color: var(--m3-on-surface-variant, #444748);
-		}
 	}
 
 	// Row that carries the "Forgot password?" link. It sits BELOW the

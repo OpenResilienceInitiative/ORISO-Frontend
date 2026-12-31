@@ -285,4 +285,50 @@ describe('Login: taking an account deletion back (#3064)', () => {
 
 		expect(offer()).toBeNull();
 	});
+
+	it('lets the login be sent again when it fails right after a restore with a code', async () => {
+		const { container } = await loginRefusedWith(
+			refusal('Account disabled')
+		);
+		vi.mocked(apiPostRestoreAccount).mockResolvedValueOnce(
+			'secondFactorRequired'
+		);
+		fireEvent.click(restoreButton());
+		await flush();
+		type(container, '#otp', '123456');
+
+		// The restore goes through, the login after it fails on the network.
+		vi.mocked(apiPostRestoreAccount).mockResolvedValueOnce('restored');
+		vi.mocked(autoLogin).mockRejectedValueOnce(new Error('network down'));
+		fireEvent.click(restoreButton());
+		await flush();
+		expect(autoLogin).toHaveBeenCalledTimes(2);
+
+		// The used code is gone and the code field is closed again, so
+		// user name and password alone are enough for the next try.
+		expect(
+			container.querySelector('#otp')?.closest('[inert]')
+		).not.toBeNull();
+		vi.mocked(autoLogin).mockReturnValueOnce(new Promise(() => undefined));
+		fireEvent.keyUp(container.querySelector('#passwordInput')!, {
+			key: 'Enter'
+		});
+		await flush();
+
+		expect(autoLogin).toHaveBeenCalledTimes(3);
+		expect(vi.mocked(autoLogin).mock.calls[2][0]).not.toHaveProperty('otp');
+	});
+
+	it('takes the offer away when the page comes back from the browser history', async () => {
+		await loginRefusedWith(refusal('Account disabled'));
+		expect(offer()).toBeTruthy();
+
+		act(() => {
+			window.dispatchEvent(
+				Object.assign(new Event('pageshow'), { persisted: true })
+			);
+		});
+
+		expect(offer()).toBeNull();
+	});
 });

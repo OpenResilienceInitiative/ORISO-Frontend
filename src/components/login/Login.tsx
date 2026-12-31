@@ -258,6 +258,8 @@ export const Login = () => {
 			leavingForAppRef.current = false;
 			setShowFeedback(false);
 			setIsRequestInProgress(false);
+			// The offer belonged to the attempt that just ended (#3064).
+			setAccountRestoreFor(null);
 		};
 		window.addEventListener('pageshow', restoreLogin);
 		return () => window.removeEventListener('pageshow', restoreLogin);
@@ -819,11 +821,15 @@ export const Login = () => {
 
 	/* #3064: the deletion is taken back and the login is on again. Log in
 	   without the code used for the restore: an account with a second factor
-	   is asked for a fresh one, as on any login. */
+	   is asked for a fresh one, as on any login. The code field closes until
+	   that login asks for it, so a login that fails on the way (network,
+	   server) can simply be sent again. */
 	const handleAccountRestored = () => {
 		setAccountRestoreFor(null);
 		setShowLoginError('');
 		setOtp('');
+		setIsOtpRequired(false);
+		setTwoFactorType(TWO_FACTOR_TYPES.NONE);
 		void tryLogin();
 	};
 
