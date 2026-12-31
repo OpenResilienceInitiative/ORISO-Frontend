@@ -14,7 +14,7 @@ export interface FailedSend {
 	feedbackMailIntent?: boolean;
 	replyToEventId?: string | null;
 	mentionedUserIds: string[];
-	/** The room the composer sent to (supervision side room); empty = the session's own room. */
+	/** The room the composer sent to (client or side room); empty = client room. */
 	targetRoomId?: string | null;
 }
 
