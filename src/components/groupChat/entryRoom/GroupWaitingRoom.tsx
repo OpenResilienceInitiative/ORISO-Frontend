@@ -31,6 +31,7 @@ import {
 } from '../waitingClock/moderatorSubtitle';
 import { useGroupConsent } from '../consent/useGroupConsent';
 import { isGroupCircleOver } from './groupWaitingRoomData';
+import { PendingDeletionNotice } from '../../sessionDeletion/PendingDeletionNotice';
 import { ClosingSwapResult } from '../../transition/closing/playClosingAnimation';
 import {
 	useWaitingRoomConsent,
@@ -61,6 +62,11 @@ export interface GroupWaitingRoomProps {
 	 * in. Unset: the room never says so.
 	 */
 	endsAt?: Date | null;
+	/**
+	 * FE#2730: the circle was deleted and stays readable until then. The room
+	 * says so and offers no clock, calendar or way in.
+	 */
+	deletionDueAt?: string | null;
 	durationMinutes?: number;
 	/** The chat id, only used to key the calendar event. */
 	eventId: string | number;
@@ -159,6 +165,7 @@ export const GroupWaitingRoom = ({
 	agencyId,
 	plannedStart,
 	endsAt,
+	deletionDueAt,
 	durationMinutes = 60,
 	eventId,
 	welcomeText,
@@ -194,7 +201,9 @@ export const GroupWaitingRoom = ({
 	const motionOff = useMediaQuery('(prefers-reduced-motion: reduce)');
 	const [view, setView] = useState<'room' | 'more' | 'dates'>('room');
 	const now = useNow(plannedStart, endsAt, nowMs);
-	const over = isGroupCircleOver({ active, endsAt }, now);
+	const deleted = Boolean(deletionDueAt);
+	// A deleted circle is over too, whatever its dates still say.
+	const over = deleted || isGroupCircleOver({ active, endsAt }, now);
 	const [calendarAnchor, setCalendarAnchor] = useState<HTMLElement | null>(
 		null
 	);
@@ -220,8 +229,8 @@ export const GroupWaitingRoom = ({
 			series.count -
 			((upcomingDates?.length ?? datesAhead.length) - datesAhead.length)
 	};
-	const canAddThis = Boolean(plannedStart) && !started;
-	const hasMoreDates = datesAhead.length > (canAddThis ? 1 : 0);
+	const canAddThis = Boolean(plannedStart) && !started && !deleted;
+	const hasMoreDates = !deleted && datesAhead.length > (canAddThis ? 1 : 0);
 	/* The room's own width, not the window's: in the chat card a desktop
 	   window can leave a 370 px column (#1499). */
 	const [room, setRoom] = useState<HTMLElement | null>(null);
@@ -235,7 +244,7 @@ export const GroupWaitingRoom = ({
 	/* What the clock gives up: the rhythm line under the headline, and on
 	   the stage the calendar row when it stands above "Beitreten" — the
 	   bar is fixed, so its extra height is not the column's to see. */
-	const showRhythm = Boolean(plannedStart) && !active;
+	const showRhythm = Boolean(plannedStart) && !active && !deleted;
 	const rhythmReserve = showRhythm ? RHYTHM_HEIGHT : 0;
 	const stageClockHeight = useClockHeight(
 		rhythmReserve + (calendarInBar && !inlineCalendar ? STACKED_ROW : 0)
@@ -413,161 +422,174 @@ export const GroupWaitingRoom = ({
 		/>
 	) : null;
 
-	const middle =
-		view === 'more' ? (
-			<GroupInfoGallery onBack={backToRoom} />
-		) : view === 'dates' ? (
-			<GroupUpcomingDates
-				onBack={backToRoom}
-				dates={datesAhead}
-				eventId={eventId}
-				series={seriesAhead}
+	const middle = deleted ? (
+		<Box
+			sx={{
+				flex: 1,
+				display: 'flex',
+				flexDirection: 'column',
+				justifyContent: 'center'
+			}}
+		>
+			<Box
+				sx={{
+					display: embedded ? 'block' : { xs: 'block', lg: 'none' }
+				}}
+			>
+				{groupHeading}
+			</Box>
+			<PendingDeletionNotice
+				pending={{ kind: 'circle', dueAt: deletionDueAt ?? null }}
 			/>
-		) : showRulesIntro ? (
+		</Box>
+	) : view === 'more' ? (
+		<GroupInfoGallery onBack={backToRoom} />
+	) : view === 'dates' ? (
+		<GroupUpcomingDates
+			onBack={backToRoom}
+			dates={datesAhead}
+			eventId={eventId}
+			series={seriesAhead}
+		/>
+	) : showRulesIntro ? (
+		<Box
+			sx={{
+				flex: 1,
+				display: 'flex',
+				flexDirection: 'column',
+				justifyContent: 'center'
+			}}
+		>
+			<GroupRulesIntro rules={rules} since={plannedStart} nowMs={nowMs} />
+		</Box>
+	) : (
+		<>
 			<Box
 				sx={{
 					flex: 1,
 					display: 'flex',
 					flexDirection: 'column',
-					justifyContent: 'center'
+					justifyContent: 'center',
+					gap: 0.75
 				}}
 			>
-				<GroupRulesIntro
-					rules={rules}
-					since={plannedStart}
-					nowMs={nowMs}
-				/>
-			</Box>
-		) : (
-			<>
 				<Box
 					sx={{
-						flex: 1,
-						display: 'flex',
-						flexDirection: 'column',
-						justifyContent: 'center',
-						gap: 0.75
+						display: embedded
+							? 'block'
+							: { xs: 'block', lg: 'none' }
 					}}
 				>
+					{groupHeading}
+				</Box>
+				{showClock ? (
 					<Box
 						sx={{
-							display: embedded
-								? 'block'
-								: { xs: 'block', lg: 'none' }
+							mx: { xs: -1, sm: 0 },
+							minWidth: 0
 						}}
 					>
-						{groupHeading}
+						<WaitingAreaCountdown
+							plannedStart={plannedStart}
+							welcomeText={welcomeText}
+							rules={rules}
+							nowMs={nowMs}
+							fitHeight={clockHeight}
+							audience={audience}
+							callKind={callKind}
+							calendarSlot={rhythm}
+							gap={8}
+						/>
 					</Box>
-					{showClock ? (
-						<Box
+				) : active ? (
+					<GroupRunningNow
+						since={plannedStart}
+						nowMs={nowMs}
+						rules={rules}
+						motionOff={motionOff}
+						// Staff in a running group are the moderation.
+						moderator={moderator || !askConsent}
+					/>
+				) : (
+					<Box sx={{ textAlign: 'center' }}>
+						<Typography
+							component="h1"
+							data-testid={over ? 'group-entry-ended' : undefined}
 							sx={{
-								mx: { xs: -1, sm: 0 },
-								minWidth: 0
+								fontSize: { xs: 22, sm: 26 },
+								// Two lines on a phone stay one sentence.
+								lineHeight: 1.3,
+								fontWeight: 600,
+								color: registrationMd3.onSurface,
+								mb: 1
 							}}
 						>
-							<WaitingAreaCountdown
-								plannedStart={plannedStart}
-								welcomeText={welcomeText}
-								rules={rules}
-								nowMs={nowMs}
-								fitHeight={clockHeight}
-								audience={audience}
-								callKind={callKind}
-								calendarSlot={rhythm}
-								gap={8}
-							/>
-						</Box>
-					) : active ? (
-						<GroupRunningNow
-							since={plannedStart}
-							nowMs={nowMs}
-							rules={rules}
-							motionOff={motionOff}
-							// Staff in a running group are the moderation.
-							moderator={moderator || !askConsent}
-						/>
-					) : (
-						<Box sx={{ textAlign: 'center' }}>
+							{quietHeadline}
+						</Typography>
+						{/* Greeting and rules prepare for a start; an ended
+							    circle has none. */}
+						{!over && welcomeText && (
 							<Typography
-								component="h1"
-								data-testid={
-									over ? 'group-entry-ended' : undefined
-								}
 								sx={{
-									fontSize: { xs: 22, sm: 26 },
-									// Two lines on a phone stay one sentence.
-									lineHeight: 1.3,
-									fontWeight: 600,
-									color: registrationMd3.onSurface,
-									mb: 1
+									color: registrationMd3.onSurfaceVariant,
+									mb: 2
 								}}
 							>
-								{quietHeadline}
+								{welcomeText}
 							</Typography>
-							{/* Greeting and rules prepare for a start; an ended
-							    circle has none. */}
-							{!over && welcomeText && (
-								<Typography
-									sx={{
-										color: registrationMd3.onSurfaceVariant,
-										mb: 2
-									}}
-								>
-									{welcomeText}
-								</Typography>
-							)}
-							{!over && rules.length > 0 && (
-								<WaitingAreaRules
-									rules={rules}
-									animationOff={motionOff}
-									ariaLabel={t(
-										'groupChat.join.waitingArea.rulesLabel',
-										'Chat rules'
-									)}
-								/>
-							)}
-						</Box>
-					)}
-				</Box>
-				<Box
-					sx={{
-						mt: 'auto',
-						minHeight: 44,
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent:
-							onDeviceCheck && !inlineCalendar
-								? 'space-between'
-								: 'flex-end',
-						gap: 1,
-						flexWrap: 'wrap'
-					}}
-				>
-					{onDeviceCheck && (
-						<Button
-							variant="outlined"
-							size="small"
-							startIcon={<VideocamRoundedIcon />}
-							sx={moreButtonSx}
-							onClick={onDeviceCheck}
-							data-testid="group-entry-devices"
-						>
-							{tr('devices', 'Kamera & Mikrofon')}
-						</Button>
-					)}
+						)}
+						{!over && rules.length > 0 && (
+							<WaitingAreaRules
+								rules={rules}
+								animationOff={motionOff}
+								ariaLabel={t(
+									'groupChat.join.waitingArea.rulesLabel',
+									'Chat rules'
+								)}
+							/>
+						)}
+					</Box>
+				)}
+			</Box>
+			<Box
+				sx={{
+					mt: 'auto',
+					minHeight: 44,
+					display: 'flex',
+					alignItems: 'center',
+					justifyContent:
+						onDeviceCheck && !inlineCalendar
+							? 'space-between'
+							: 'flex-end',
+					gap: 1,
+					flexWrap: 'wrap'
+				}}
+			>
+				{onDeviceCheck && (
 					<Button
 						variant="outlined"
 						size="small"
-						endIcon={<ArrowForwardRoundedIcon />}
+						startIcon={<VideocamRoundedIcon />}
 						sx={moreButtonSx}
-						onClick={() => openView('more', 'group-entry-more')}
-						data-testid="group-entry-more"
+						onClick={onDeviceCheck}
+						data-testid="group-entry-devices"
 					>
-						{tr('more', 'Mehr erfahren')}
+						{tr('devices', 'Kamera & Mikrofon')}
 					</Button>
-				</Box>
-			</>
-		);
+				)}
+				<Button
+					variant="outlined"
+					size="small"
+					endIcon={<ArrowForwardRoundedIcon />}
+					sx={moreButtonSx}
+					onClick={() => openView('more', 'group-entry-more')}
+					data-testid="group-entry-more"
+				>
+					{tr('more', 'Mehr erfahren')}
+				</Button>
+			</Box>
+		</>
+	);
 
 	/* Calendar above a visible but shut "Beitreten", at
 	    every width: the waiting room says what happens next,
@@ -675,7 +697,7 @@ export const GroupWaitingRoom = ({
 				contained={embedded}
 				stacked={
 					(Boolean(calendarRow) && !inlineCalendar) ||
-					Boolean(joinNotice)
+					(Boolean(joinNotice) && !deleted)
 				}
 				/* Over: no "Beitreten" and no "Chat starten". A new date
 				   is planned in the circle's settings, not by reopening
@@ -699,7 +721,9 @@ export const GroupWaitingRoom = ({
 						{admissionSoon}
 					</Typography>
 				)}
-				{joinNotice && <JoinRefusalNotice message={joinNotice} />}
+				{joinNotice && !deleted && (
+					<JoinRefusalNotice message={joinNotice} />
+				)}
 				{calendarRow}
 			</WaitingRoomBar>
 		);

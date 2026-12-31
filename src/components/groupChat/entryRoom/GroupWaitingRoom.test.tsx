@@ -1073,3 +1073,52 @@ describe('GroupWaitingRoom: a circle that is over', () => {
 		expect(screen.queryByTestId('group-entry-join')).toBeNull();
 	});
 });
+
+// #3181: a deleted circle must not look like one that is still coming.
+describe('GroupWaitingRoom: deleted circle', () => {
+	afterEach(cleanup);
+
+	it.each([
+		['before the start', false],
+		['while still marked running', true]
+	])(
+		'says so and offers no countdown, calendar or join %s',
+		(_name, active) => {
+			render(
+				<GroupWaitingRoom
+					topicName="Trauerbegleitung"
+					plannedStart={new Date(NOW + 3 * 24 * 3600e3)}
+					upcomingDates={[
+						new Date(NOW + 3 * 24 * 3600e3),
+						new Date(NOW + 10 * 24 * 3600e3)
+					]}
+					eventId={15}
+					welcomeText="Schön, dass Sie da sind."
+					rules={['Was hier gesagt wird, bleibt hier.']}
+					active={active}
+					openBeforeStart
+					onJoin={vi.fn()}
+					onDeviceCheck={vi.fn()}
+					deletionDueAt="2026-09-20T09:00:00Z"
+					nowMs={NOW}
+				/>
+			);
+
+			const notice = screen.getByTestId('pending-deletion-notice');
+			expect(notice.textContent).toContain(
+				'sessionDeletion.circle.title'
+			);
+			for (const testId of [
+				'group-entry-join',
+				'group-entry-more',
+				'group-entry-devices',
+				'group-entry-dates'
+			]) {
+				expect(screen.queryByTestId(testId)).toBeNull();
+			}
+			expect(screen.queryByRole('timer')).toBeNull();
+			expect(screen.queryByText('Schön, dass Sie da sind.')).toBeNull();
+			expect(document.body.textContent).not.toMatch(/Kalender|Beitreten/);
+		}
+	);
+});

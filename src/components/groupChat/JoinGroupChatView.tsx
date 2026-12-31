@@ -647,6 +647,7 @@ export const JoinGroupChatView = ({
 					agencyId={item.assignedAgencies?.[0]?.id}
 					plannedStart={plannedStart}
 					endsAt={endsAt}
+					deletionDueAt={item.deletionDueAt}
 					upcomingDates={upcomingDates}
 					series={series}
 					durationMinutes={durationMinutes}
@@ -663,11 +664,9 @@ export const JoinGroupChatView = ({
 					joinNotice={
 						callerBan === 'BANNED'
 							? translate('groupChat.removed.overlay.headline')
-							: item.deletionDueAt
-								? translate('sessionDeletion.circle.title')
-								: joinRefusal
-									? translate(JOIN_REFUSAL_TEXT[joinRefusal])
-									: undefined
+							: joinRefusal
+								? translate(JOIN_REFUSAL_TEXT[joinRefusal])
+								: undefined
 					}
 					onJoin={handleRoomJoin}
 					joinBusy={isRequestInProgress}

@@ -225,7 +225,10 @@ const ClientGroupEntryRoom = () => {
 	});
 	const isRemoved = removed || callerBan === 'BANNED';
 	const noAccess = joinRefusal === 'noAccess';
-	const joinBlocked = isRemoved || noAccess || callerBan === 'PENDING';
+	// FE#2730: nobody enters a deleted circle, by hand or by itself.
+	const isDeleted = Boolean(item?.deletionDueAt);
+	const joinBlocked =
+		isDeleted || isRemoved || noAccess || callerBan === 'PENDING';
 
 	useEffect(() => {
 		if (!item?.id) {
@@ -509,6 +512,7 @@ const ClientGroupEntryRoom = () => {
 				agencyId={agencyId}
 				plannedStart={plannedStart}
 				endsAt={endsAt}
+				deletionDueAt={item.deletionDueAt}
 				upcomingDates={upcomingDates}
 				series={series}
 				durationMinutes={durationMinutes}
