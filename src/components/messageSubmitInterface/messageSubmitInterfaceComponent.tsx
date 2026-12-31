@@ -4447,11 +4447,11 @@ export const MessageSubmitInterfaceComponent = ({
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
 			: undefined;
-	// Until its people are in, a member would read as "not in chat".
-	const liveMentionRoom = readLiveMentionRoom();
+	// Until its people are in, a member would read as "not in chat". A room
+	// the client does not have at all is not waited for: the centre's
+	// colleagues stay mentionable there.
 	const liveMentionState: 'ready' | 'loading' | 'error' =
-		!liveMentionRoomId ||
-		(liveMentionRoom && liveMentionRoom.membersLoaded?.() !== false)
+		readLiveMentionRoom()?.membersLoaded?.() !== false
 			? 'ready'
 			: liveMentionLoad === 'failed'
 				? 'error'
