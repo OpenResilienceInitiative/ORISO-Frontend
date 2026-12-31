@@ -34,6 +34,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import { M3Dialog } from '../m3Dialog/M3Dialog';
 import './mobileNavigation.scss';
 import { BuildIdentityLabel } from './BuildIdentity';
+import { PlatformLegalLinks } from '../legalLinks/PlatformLegalLinks';
 import {
 	displayEntryInMobileBar,
 	mobileBarItems,
@@ -1290,6 +1291,9 @@ export const NavigationBar = ({
 						className="navigationMoreDialog__items"
 						aria-label={translate('navigation.mobileMenu')}
 					/>
+					{/* The phone has no footer: privacy and imprint live
+					    here, reachable from every view (#3117). */}
+					<PlatformLegalLinks />
 					{moreAction && (
 						<Link
 							className="navigationMoreDialog__cta"

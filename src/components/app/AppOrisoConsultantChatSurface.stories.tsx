@@ -748,6 +748,17 @@ function RuntimeSessionsDataProvider({
 	);
 }
 
+const STORY_LEGAL_LINKS = [
+	{
+		label: 'login.legal.infoText.dataprotection',
+		getUrl: () => `${window.location.origin}/datenschutz`
+	},
+	{
+		label: 'login.legal.infoText.impressum',
+		getUrl: () => `${window.location.origin}/impressum`
+	}
+];
+
 function AppOrisoRoutingRuntimeProviders({
 	children
 }: {
@@ -845,7 +856,11 @@ function AppOrisoRoutingRuntimeProviders({
 														() => {}
 												}}
 											>
-												{children}
+												<LegalLinksContext.Provider
+													value={STORY_LEGAL_LINKS}
+												>
+													{children}
+												</LegalLinksContext.Provider>
 											</MatrixClientContext.Provider>
 										</NotificationsContext.Provider>
 									</ConsultantListContext.Provider>
@@ -1953,6 +1968,78 @@ export const RuntimeRoutingShell: Story = {
 		)
 	],
 	render: () => <AppOrisoRoutingRuntimeShell />
+};
+
+/** `toBeVisible` also passes for an element pushed below the window. */
+const expectOnScreen = (element: HTMLElement) =>
+	waitFor(() => {
+		const { top, bottom, height } = element.getBoundingClientRect();
+		expect(height).toBeGreaterThan(0);
+		expect(top).toBeGreaterThanOrEqual(0);
+		expect(bottom).toBeLessThanOrEqual(window.innerHeight);
+	});
+
+const expectLegalDialog = async (link: HTMLElement, title: string) => {
+	await expectOnScreen(link);
+	await userEvent.click(link);
+	const dialog = await within(document.body).findByRole('dialog', {
+		name: title
+	});
+	await userEvent.click(within(dialog).getByTestId('legal-modal-confirm'));
+	await waitFor(() => expect(dialog).not.toBeInTheDocument());
+};
+
+/** #3117: privacy and imprint at the foot of the chat view, in a dialog. */
+export const RuntimeRoutingShellPlatformLegal: Story = {
+	...RuntimeRoutingShell,
+	name: 'Runtime Routing Shell — privacy and imprint in the chat view',
+	globals: { viewport: { value: 'desktop1024', isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const footer = await waitFor(() => {
+			const element =
+				canvasElement.querySelector<HTMLElement>('.appLegalFooter');
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		await expect(footer).toBeVisible();
+		await expectLegalDialog(
+			within(footer).getByRole('button', {
+				name: 'Datenschutzerklärung'
+			}),
+			'Datenschutzerklärung'
+		);
+		await expectOnScreen(
+			within(footer).getByRole('button', { name: 'Impressum' })
+		);
+	}
+};
+
+/** #3117: on a phone the two entries sit in "Mehr". */
+export const RuntimeRoutingShellPlatformLegalOnPhone: Story = {
+	...RuntimeRoutingShell,
+	name: 'Runtime Routing Shell — privacy and imprint on a phone',
+	globals: { viewport: { value: 'phone375', isRotated: false } },
+	parameters: {
+		router: { initialPath: '/sessions/consultant/sessionView' }
+	},
+	play: async ({ canvasElement }) => {
+		const more = await waitFor(() => {
+			const element = canvasElement.querySelector<HTMLElement>(
+				'.navigation__mobileMore'
+			);
+			expect(element).not.toBeNull();
+			return element!;
+		});
+		await userEvent.click(more);
+		const body = within(document.body);
+		await expectLegalDialog(
+			await body.findByRole('button', { name: 'Impressum' }),
+			'Impressum'
+		);
+		await expectOnScreen(
+			body.getByRole('button', { name: 'Datenschutzerklärung' })
+		);
+	}
 };
 
 /**

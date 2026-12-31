@@ -1,0 +1,47 @@
+.platformLegalLinks {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	column-gap: $grid-base-two;
+
+	.button-as-link {
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: none;
+		box-shadow: none;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: $focus-outline;
+			border-radius: 4px;
+		}
+	}
+
+	&__item {
+		display: inline-block;
+		padding: 4px 0;
+		color: var(--m3-on-surface-variant, $text-low-emphasis);
+		font-size: 0.875rem;
+		text-decoration: underline;
+	}
+}
+
+/* Signed-in wide screens: bottom right of every view, where the profile page
+   has always had the two links. Phones reach them through "Mehr". */
+.appLegalFooter {
+	display: none;
+
+	@include breakpoint($fromLarge) {
+		display: flex;
+		flex: 0 0 auto;
+		justify-content: flex-end;
+		padding: 0 $grid-base-three 4px;
+	}
+}
+
+// The profile page brings its own footer at the same spot.
+.contentWrapper:has(.profile__footer) .appLegalFooter {
+	display: none;
+}
