@@ -30,6 +30,7 @@ import {
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
 import { Text } from '../text/Text';
+import { AccountRestoreOffer } from './AccountRestoreOffer';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
 import { ReactComponent as LockIcon } from '../../resources/img/icons/lock.svg';
@@ -192,6 +193,17 @@ export const Login = () => {
 	const [otp, setOtp] = useState<string>('');
 	const [isOtpRequired, setIsOtpRequired] = useState<boolean>(false);
 	const [showLoginError, setShowLoginError] = useState<string>('');
+	/* #3064: the last login was refused because the account is deleted. The
+	   person may have deleted it themselves and can then take that back. The
+	   offer belongs to the user name and password it was made for: typing
+	   another one takes it away. */
+	const [accountRestoreFor, setAccountRestoreFor] = useState<{
+		username: string;
+		password: string;
+	} | null>(null);
+	const offerAccountRestore =
+		accountRestoreFor?.username === username &&
+		accountRestoreFor?.password === password;
 	const [showMagicLinkError, setShowMagicLinkError] = useState<string>('');
 	const [magicLinkSentToUsername, setMagicLinkSentToUsername] =
 		useState<string>('');
@@ -613,6 +625,12 @@ export const Login = () => {
 
 			// Only terminal failures count; the OTP challenge is the normal
 			// second step of a login whose password was accepted.
+			setAccountRestoreFor(
+				resolution.kind === 'message' &&
+					resolution.outcome === 'account_disabled'
+					? { username, password }
+					: null
+			);
 			if (resolution.kind === 'message') {
 				recordLoginFailure({
 					outcome: resolution.outcome,
@@ -792,6 +810,16 @@ export const Login = () => {
 			return;
 		}
 		void tryLogin(otp);
+	};
+
+	/* #3064: the deletion is taken back and the login is on again. Log in
+	   without the code used for the restore: an account with a second factor
+	   is asked for a fresh one, as on any login. */
+	const handleAccountRestored = () => {
+		setAccountRestoreFor(null);
+		setShowLoginError('');
+		setOtp('');
+		void tryLogin();
 	};
 
 	const requestNewEmailCode = (): Promise<EmailCodeResendResult> =>
@@ -1195,6 +1223,18 @@ export const Login = () => {
 								text={showLoginError}
 								type="infoSmall"
 								className="loginForm__error"
+							/>
+						)}
+						{offerAccountRestore && (
+							<AccountRestoreOffer
+								username={username}
+								password={password}
+								otp={isOtpRequired ? otp : undefined}
+								disabled={isRequestInProgress}
+								onRestored={handleAccountRestored}
+								onSecondFactorRequired={() =>
+									setIsOtpRequired(true)
+								}
 							/>
 						)}
 						{showMagicLinkError && (

@@ -2031,6 +2031,15 @@
 					}
 				},
 				"accountDeleted": "Bu hesap silindi ve artık kullanılamıyor. Danışmanlık hizmetini kullanmaya devam etmek isterseniz, istediğiniz zaman yeniden kayıt olabilirsiniz.",
+				"accountRestore": {
+					"offer": "Hesabınızı kendiniz mi sildiniz? Silme süresi dolana kadar hesabınızı şifrenizle geri yükleyebilirsiniz.",
+					"action": "Hesabı geri yükle",
+					"busy": "Hesabınız geri yükleniyor …",
+					"secondFactorRequired": "Hesabınız ikinci bir faktörle korunuyor. Lütfen yukarıya kodu girin ve yeniden “Hesabı geri yükle”yi seçin.",
+					"rejected": "Hesap geri yüklenemedi. Ya silme süresi doldu ya da kullanıcı adı, şifre veya kod doğru değil.",
+					"tooManyAttempts": "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.",
+					"unavailable": "Geri yükleme şu anda mümkün değil. Lütfen birkaç dakika sonra tekrar deneyin."
+				},
 				"setupIncomplete": "Hesabınızın kurulumu henüz tamamlanmadı. Kurulumu bitirmek için davet e-postanızdaki bağlantıyı kullanın veya „Şifrenizi mi unuttunuz?“ ile şifrenizi sıfırlayın.",
 				"unavailable": "Şu anda giriş yapılamıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
 				"unauthorized": {

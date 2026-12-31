@@ -104,6 +104,8 @@ export const endpoints = {
 	/** ADR-049 D1: the read windows the server applies to a seeker's deletion
 	 * (UserService#1941). */
 	deletionWindows: userServiceOrigin + '/service/users/deletion-windows',
+	accountDeletionRestore:
+		userServiceOrigin + '/service/users/account/deletion/restore',
 	/** #1894: one of the counsellor's own direct links (UserService#1479). */
 	directLink: (linkId: string) =>
 		userServiceOrigin +
