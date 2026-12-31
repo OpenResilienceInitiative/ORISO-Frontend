@@ -13,6 +13,7 @@ import { AddonPlacement } from './useAddonHostProps';
 import { appTitle, findAddonApp, useAddonRegistry } from './addonRegistry';
 import { AddonMount } from './AddonMount';
 import { useAddonParams } from './useAddonParams';
+import { useAddonPageRouting } from './addonLocation';
 import './addons.styles';
 
 /** Own page of an add-on app, reached from the navigation (`asker.navigation` / `consultant.navigation`). */
@@ -23,6 +24,7 @@ export const AddonPage = () => {
 	const locale = useContext(LocaleContext)?.locale ?? 'de';
 	const { addons, loaded } = useAddonRegistry();
 	const params = useAddonParams();
+	const routing = useAddonPageRouting(addonName, appId);
 
 	const slot: AddonSlot = hasUserAuthority(
 		AUTHORITIES.CONSULTANT_DEFAULT,
@@ -57,6 +59,7 @@ export const AddonPage = () => {
 				slot={slot}
 				placement={placement}
 				params={params}
+				routing={routing}
 			/>
 		</div>
 	);
