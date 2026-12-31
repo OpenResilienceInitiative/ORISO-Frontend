@@ -209,6 +209,10 @@ export const endpoints = {
 	twoFactorAuthEmail: userServiceOrigin + '/service/users/2fa/email',
 	updateMessage: userServiceOrigin + '/service/messages/',
 	userData: userServiceOrigin + '/service/users/data',
+	mediaAiSenderConsents:
+		userServiceOrigin + '/service/users/media-ai-consent/room',
+	mediaAiPictureConsent:
+		userServiceOrigin + '/service/users/media-ai-consent/picture',
 	keepTemporaryAccount:
 		userServiceOrigin + '/service/users/temporary-account/keep',
 	eventNotifications:

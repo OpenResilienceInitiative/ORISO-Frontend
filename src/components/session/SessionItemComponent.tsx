@@ -5878,6 +5878,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForSupervisionPassage}
 						>
 							<MessageTimeline
+								sideRoom="supervision"
 								keyPrefix="supervision-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={supervisionTimelineMessages}
@@ -6109,6 +6110,7 @@ export const SessionItemComponent = (props: SessionItemProps) => {
 							authorFor={authorForTeamPassage}
 						>
 							<MessageTimeline
+								sideRoom="team"
 								keyPrefix="team-"
 								onJumpToPassage={handleJumpFromSideRoom}
 								messages={teamTimelineMessages}

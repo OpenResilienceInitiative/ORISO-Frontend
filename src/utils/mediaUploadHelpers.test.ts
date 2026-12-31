@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	hasMediaAiScanFeature,
 	hasMediaInlineDisplayFeature,
 	hasMediaUploadFeature
 } from './mediaUploadHelpers';
+import type { ConversationFeatureKey } from '../globalState/interfaces/ConversationFeatureSettings';
 
 describe('hasMediaUploadFeature', () => {
 	it('defaults to enabled when settings are missing or empty', () => {
@@ -72,5 +74,69 @@ describe('hasMediaInlineDisplayFeature', () => {
 		};
 		expect(hasMediaInlineDisplayFeature(settings, 'anonymous')).toBe(false);
 		expect(hasMediaInlineDisplayFeature(settings, 'group')).toBe(true);
+	});
+});
+
+describe('hasMediaAiScanFeature (#2976)', () => {
+	it('is off when nothing is set: the check is opt-in per Träger', () => {
+		expect(hasMediaAiScanFeature(undefined, 'anonymous')).toBe(false);
+		expect(hasMediaAiScanFeature({}, 'group')).toBe(false);
+	});
+
+	it("follows the chat type's own switch, not the family switch", () => {
+		// The Admin panel has no control for the family switch.
+		expect(
+			hasMediaAiScanFeature({ featureMediaAiScanEnabled: true }, 'group')
+		).toBe(false);
+		expect(
+			hasMediaAiScanFeature(
+				{
+					featureMediaAiScanEnabled: false,
+					featureMediaAiScanGroupChatsEnabled: true
+				},
+				'group'
+			)
+		).toBe(true);
+	});
+
+	it('maps each chat type to its own switch, like media upload', () => {
+		const only = (key: ConversationFeatureKey) => ({ [key]: true });
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanAnonymousChatsEnabled'),
+				'anonymous'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanOneOnOneChatsEnabled'),
+				'oneOnOne'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanGroupChatsEnabled'),
+				'group'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanSupervisionChatsEnabled'),
+				'supervision'
+			)
+		).toBe(true);
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanTeamDiscussionsEnabled'),
+				'team'
+			)
+		).toBe(true);
+		// …and no other.
+		expect(
+			hasMediaAiScanFeature(
+				only('featureMediaAiScanGroupChatsEnabled'),
+				'anonymous'
+			)
+		).toBe(false);
 	});
 });

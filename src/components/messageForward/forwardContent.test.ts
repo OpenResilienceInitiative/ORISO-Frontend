@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	FORWARD_CONTENT_KEY,
 	buildForwardedContent,
-	readForwardOrigin
+	readForwardOrigin,
+	readForwardOriginEventId
 } from './forwardContent';
 
 const origin = { senderName: 'Marge Simpson', ts: 1765400000000 };
@@ -86,6 +87,32 @@ describe('buildForwardedContent', () => {
 		expect(readForwardOrigin(again)).toEqual(origin);
 	});
 
+	it('keeps which message came first when it is forwarded again (#2976)', () => {
+		const first = buildForwardedContent(
+			{ msgtype: 'm.image', body: 'x' },
+			{ ...origin, eventId: '$first' }
+		);
+		const again = buildForwardedContent(first, {
+			senderName: 'Herb Powell',
+			ts: 1765500000000,
+			eventId: '$copy'
+		});
+		expect(readForwardOriginEventId(again)).toBe('$first');
+	});
+
+	it('does not pass a copy off as the first message when it never named one', () => {
+		const first = buildForwardedContent(
+			{ msgtype: 'm.image', body: 'x' },
+			origin
+		);
+		const again = buildForwardedContent(first, {
+			senderName: 'Herb Powell',
+			ts: 1765500000000,
+			eventId: '$copy'
+		});
+		expect(readForwardOriginEventId(again)).toBeNull();
+	});
+
 	it('drops a sender-set media verdict other than blocked', () => {
 		const content = buildForwardedContent(
 			{
@@ -100,6 +127,41 @@ describe('buildForwardedContent', () => {
 			origin
 		);
 		expect(content.info).toEqual({ mimetype: 'application/pdf' });
+	});
+});
+
+describe('readForwardOriginEventId', () => {
+	it('tells "no copy" from "a copy of something unknown"', () => {
+		expect(readForwardOriginEventId({})).toBeUndefined();
+		expect(readForwardOriginEventId(undefined)).toBeUndefined();
+		expect(
+			readForwardOriginEventId({ [FORWARD_CONTENT_KEY]: origin })
+		).toBeNull();
+	});
+
+	it.each([
+		'$abc',
+		'$abc:example.org'
+	])('reads the id %s', (eventId) => {
+		expect(
+			readForwardOriginEventId({
+				[FORWARD_CONTENT_KEY]: { ...origin, eventId }
+			})
+		).toBe(eventId);
+	});
+
+	it.each([
+		null,
+		'x',
+		{ eventId: '' },
+		{ eventId: 'abc' },
+		{ eventId: '$a b' },
+		{ eventId: `$${'x'.repeat(300)}` },
+		{ eventId: { toString: 0 } }
+	])('counts a marker it can not read as an unknown origin %#', (marker) => {
+		expect(
+			readForwardOriginEventId({ [FORWARD_CONTENT_KEY]: marker as any })
+		).toBeNull();
 	});
 });
 

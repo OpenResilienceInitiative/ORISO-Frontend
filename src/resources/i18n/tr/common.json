@@ -388,7 +388,14 @@
 			"unavailable": "Yapay zekâ görsel denetimine şu anda ulaşılamıyor (ağ veya hizmet).",
 			"retry": "Yeniden denetle",
 			"riskyDownload": "Riski size ait olmak üzere indir",
-			"safe": "Görsel güvenli"
+			"safe": "Görsel güvenli",
+			"notChecked": "Yapay zekâ ile denetlenmedi",
+			"ownRisk": {
+				"title": "Kontrol edilmemiş görsel indirilsin mi?",
+				"text": "Yapay zekâ görsel kontrolü “{{name}}” dosyasını onaylamadı. Dosya indirilmeden önce yalnızca virüslere karşı taranır ve rahatsız edici içerik gösterebilir. Riski size ait olmak üzere indiriyorsunuz.",
+				"confirm": "Riski size ait olmak üzere indir",
+				"ready": "Yalnızca virüs taraması yapıldı – risk size ait"
+			}
 		}
 	},
 	"banner": {

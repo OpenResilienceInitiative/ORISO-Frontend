@@ -244,7 +244,9 @@ export const forwardMessages = async ({
 			'?';
 		return buildForwardedContent(content, {
 			senderName,
-			ts: event.getTs()
+			ts: event.getTs(),
+			// Whose consent counts for the AI image check (#2976).
+			eventId
 		});
 	};
 	const skipped = new Set<string>();
