@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Çıkış yapmadan önce kurtarma anahtarınızı kaydedin",
+			"description": "Kurtarma anahtarınızın tek kopyası bu cihazda. Çıkış yaptığınızda bu cihazdan silinir. Anahtar olmadan önceki mesajlarınızı yeni bir cihazda okuyamazsınız.",
+			"stay": "Oturumu açık tut"
+		}
+	},
 	"personalDisplay": {
 		"title": "Görünüm",
 		"viaSidebar": {

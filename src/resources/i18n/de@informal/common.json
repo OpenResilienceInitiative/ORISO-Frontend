@@ -1,4 +1,9 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"description": "Auf diesem Gerät liegt die einzige Kopie deines Ersatzschlüssels. Beim Abmelden wird sie hier gelöscht. Ohne den Schlüssel kannst du deine früheren Nachrichten auf einem neuen Gerät nicht lesen."
+		}
+	},
 	"personalDisplay": {
 		"viaSidebar": {
 			"description": "Zeigt „Anzeige“ (Textgröße, Farbschema, Kontrast) als eigenen Punkt in der Menüleiste. Ausgeschaltet findest du diese Einstellungen weiterhin hier in deinem Profil."
