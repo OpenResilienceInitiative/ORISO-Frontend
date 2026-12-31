@@ -171,3 +171,57 @@ describe('getKeycloakAccessToken', () => {
 		});
 	});
 });
+
+describe('getKeycloakAccessToken: the request always ends', () => {
+	afterEach(() => vi.useRealTimers());
+
+	const settled = (promise: Promise<unknown>) => {
+		const state: { error?: Error } = {};
+		promise.catch((error) => {
+			state.error = error;
+		});
+		return state;
+	};
+
+	it('gives up as "server unreachable" when Keycloak never answers', async () => {
+		vi.useFakeTimers();
+		let signal: AbortSignal | undefined;
+		fetchMock.mockImplementation((request: Request) => {
+			signal = request.signal;
+			return new Promise(() => {});
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const state = settled(getKeycloakAccessToken('a', 'b'));
+		await vi.advanceTimersByTimeAsync(30_000);
+
+		expect(state.error?.message).toBe('keycloakLogin');
+		expect(signal?.aborted).toBe(true);
+	});
+
+	it('gives up when the answer body stalls', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockResolvedValue({
+			status: 200,
+			json: () => new Promise(() => {})
+		});
+		vi.stubGlobal('fetch', fetchMock);
+
+		const state = settled(getKeycloakAccessToken('a', 'b'));
+		await vi.advanceTimersByTimeAsync(30_000);
+
+		expect(state.error?.message).toBe('keycloakLogin');
+	});
+
+	it('rejects a refusal whose body is not JSON', async () => {
+		fetchMock.mockResolvedValue(
+			new Response('<html>Bad Request</html>', { status: 400 })
+		);
+		vi.stubGlobal('fetch', fetchMock);
+
+		await expect(getKeycloakAccessToken('a', 'b')).rejects.toMatchObject({
+			message: 'BAD_REQUEST',
+			options: { data: {} }
+		});
+	});
+});

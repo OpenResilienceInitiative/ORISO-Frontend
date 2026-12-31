@@ -709,7 +709,8 @@ describe('downloadFile (MSC4039)', () => {
 			true
 		);
 		expect(fetchSpy).toHaveBeenCalledWith(expect.any(String), {
-			headers: { Authorization: 'Bearer host-token' }
+			headers: { Authorization: 'Bearer host-token' },
+			signal: expect.any(AbortSignal)
 		});
 	});
 
@@ -812,5 +813,49 @@ describe('downloadFile (MSC4039)', () => {
 			} as Partial<MatrixClient>);
 			expect(driver.setClient(other)).toBe(false);
 		});
+	});
+});
+
+describe('OrisoWidgetDriver: a stalled avatar download', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it('is given up instead of keeping the call widget waiting', async () => {
+		vi.useFakeTimers();
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				(_url: string, init: RequestInit) =>
+					new Promise((_resolve, reject) => {
+						init.signal?.addEventListener('abort', () =>
+							reject(new DOMException('Aborted', 'AbortError'))
+						);
+					})
+			)
+		);
+		const driver = new OrisoWidgetDriver(
+			createClient({
+				getAccessToken: vi.fn().mockReturnValue('token'),
+				getRoom: vi.fn().mockReturnValue({
+					getMxcAvatarUrl: () => 'mxc://oriso.example/avatar',
+					getMembers: () => [],
+					getJoinedMembers: () => []
+				}),
+				mxcUrlToHttp: vi
+					.fn()
+					.mockReturnValue('https://matrix.test/avatar')
+			} as never),
+			CALL_ROOM
+		);
+		let failure: unknown;
+		driver.downloadFile('mxc://oriso.example/avatar').catch((error) => {
+			failure = error;
+		});
+
+		await vi.advanceTimersByTimeAsync(300_000);
+
+		expect(failure).toMatchObject({ name: 'AbortError' });
 	});
 });

@@ -187,7 +187,10 @@ describe('downloadScannedEncryptedMedia', () => {
 			Authorization: 'Bearer synthetic-matrix-token'
 		});
 		expect(request.redirect).toBe('error');
-		expect(fetchMock.mock.calls[0][1]).toEqual({ redirect: 'error' });
+		expect(fetchMock.mock.calls[0][1]).toEqual({
+			redirect: 'error',
+			signal: expect.any(AbortSignal)
+		});
 		const body = JSON.parse(request.body as string);
 		expect(Object.keys(body)).toEqual(['encrypted_body']);
 		expect(body.encrypted_body).toEqual({
@@ -374,5 +377,81 @@ describe('downloadScannedEncryptedMedia', () => {
 			String(url).endsWith('/public_key')
 		);
 		expect(publicKeyCalls).toHaveLength(1);
+	});
+});
+
+// A scanner that never answers must end in the error state with its retry.
+describe('a stalled virus scan', () => {
+	const stall = async (stalled: 'public_key' | 'download_encrypted') => {
+		let asked: () => void = () => {};
+		const stalledAsked = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		fetchMock.mockImplementation((url: string) => {
+			if (url.endsWith(`/${stalled}`)) {
+				asked();
+				return new Promise<Response>(() => {});
+			}
+			return Promise.resolve(publicKeyResponse());
+		});
+		const { downloadScannedEncryptedMedia } = await importModule();
+		const { file } = await makeApprovedAttachment();
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		let outcome: unknown;
+		void downloadScannedEncryptedMedia(file).then((value) => {
+			outcome = value;
+		});
+		await stalledAsked;
+		return () => outcome;
+	};
+
+	afterEach(() => vi.useRealTimers());
+
+	it.each(['public_key', 'download_encrypted'] as const)(
+		'ends as an error when %s never answers',
+		async (stalled) => {
+			const outcome = await stall(stalled);
+
+			await vi.advanceTimersByTimeAsync(300_000);
+
+			expect(outcome()).toMatchObject({ verdict: 'error' });
+		}
+	);
+
+	it('gives up on the key alone after 30 seconds', async () => {
+		let asked: () => void = () => {};
+		const keyAsked = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
+			asked();
+			return new Promise<Response>((_resolve, reject) => {
+				init?.signal?.addEventListener('abort', () =>
+					reject(new DOMException('aborted', 'AbortError'))
+				);
+			});
+		});
+		const { downloadScannedEncryptedMedia } = await importModule();
+		const { file } = await makeApprovedAttachment();
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		let outcome: unknown;
+		void downloadScannedEncryptedMedia(file).then((value) => {
+			outcome = value;
+		});
+		await keyAsked;
+
+		await vi.advanceTimersByTimeAsync(29_999);
+		expect(outcome).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(outcome).toMatchObject({ verdict: 'error' });
+	});
+
+	it('waits longer than the AI path for a large file on a slow link', async () => {
+		const outcome = await stall('download_encrypted');
+
+		await vi.advanceTimersByTimeAsync(299_000);
+
+		expect(outcome()).toBeUndefined();
 	});
 });

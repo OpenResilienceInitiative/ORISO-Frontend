@@ -4423,22 +4423,22 @@ export const MessageSubmitInterfaceComponent = ({
 		reachOutsideRoom: false,
 		selfId: userData?.userId as string | undefined
 	});
-	// #1998: the team discussion has its own room. The audience above belongs
-	// to the enquiry's room and stays empty until the enquiry is accepted, so
-	// there every colleague read as "not in chat" and a mention went out
-	// without its Matrix id. The team room is read when the list opens: this
-	// component does not re-render while someone types, so a snapshot from
-	// the last render can predate the room's members.
-	const teamMentionRoomId = teamDiscussion ? targetRoomId : undefined;
+	// A side room (team discussion #1998, supervision #3166) has its own
+	// members. The audience above belongs to the conversation's room, so read
+	// against it everybody in the side room was "not in chat" (and a mention
+	// went out without its Matrix id). The side room is read when the list
+	// opens: this component does not re-render while someone types, so a
+	// snapshot from the last render can predate the room's members.
+	const sideMentionRoomId = targetRoomId || undefined;
 	// FE#1211: an internal colleague chat names its people from its own room,
 	// read the same way when the list opens.
 	const internalMentionRoomId =
-		!teamMentionRoomId && isInternalGroup
+		!sideMentionRoomId && isInternalGroup
 			? getMatrixRoomId() || undefined
 			: undefined;
-	const liveMentionRoomId = teamMentionRoomId || internalMentionRoomId;
-	useLoadRoomMembers(liveMentionRoomId);
-	// The team room's own joins and leaves, for an open @ list.
+	const liveMentionRoomId = sideMentionRoomId || internalMentionRoomId;
+	const liveMentionLoad = useLoadRoomMembers(liveMentionRoomId);
+	// The side room's own joins and leaves, for an open @ list.
 	const liveMentionMembershipVersion = useRoomMembershipVersion(
 		matrixClientService,
 		liveMentionRoomId
@@ -4447,6 +4447,15 @@ export const MessageSubmitInterfaceComponent = ({
 		liveMentionRoomId
 			? matrixClientService?.getClient?.()?.getRoom?.(liveMentionRoomId)
 			: undefined;
+	// Until its people are in, a member would read as "not in chat". A room
+	// the client does not have at all is not waited for: the centre's
+	// colleagues stay mentionable there.
+	const liveMentionState: 'ready' | 'loading' | 'error' =
+		readLiveMentionRoom()?.membersLoaded?.() !== false
+			? 'ready'
+			: liveMentionLoad === 'failed'
+				? 'error'
+				: 'loading';
 	const audienceMentionMemberIds = audienceOptions
 		.filter((option) => option.value !== AUDIENCE_ALL)
 		.map((option) => option.value);
@@ -4499,13 +4508,19 @@ export const MessageSubmitInterfaceComponent = ({
 				room
 			);
 		},
-		readDirectory: () =>
-			internalMentionRoomId
-				? roomMemberMentionDirectory(
-						readLiveMentionRoom(),
-						getCurrentMatrixUserId()
-					)
-				: agencyConsultantDirectory,
+		readDirectory: () => {
+			if (isInternalGroup) {
+				return roomMemberMentionDirectory(
+					readLiveMentionRoom(),
+					getCurrentMatrixUserId()
+				);
+			}
+			// Centre colleagues are flagged against the room's people, so
+			// none are listed until those are in.
+			return liveMentionState === 'loading'
+				? new Map()
+				: agencyConsultantDirectory;
+		},
 		// The conversation's own people need no centre list: only "no list
 		// by design" (advice seekers, live chat) still shows as such. Until
 		// the room is in the client (and, for a group, its full membership),
@@ -4515,7 +4530,9 @@ export const MessageSubmitInterfaceComponent = ({
 				? 'unavailable'
 				: conversationScope
 					? conversationMentionState
-					: mentionDirectoryState,
+					: liveMentionState !== 'ready'
+						? liveMentionState
+						: mentionDirectoryState,
 		// Intentional mentions (#435): audienceOptions already resolves room
 		// members to their real Matrix user id (option.value is member.userId
 		// for room members — see the audience-options effect above), so only
@@ -4527,7 +4544,7 @@ export const MessageSubmitInterfaceComponent = ({
 						getCurrentMatrixUserId()
 					)
 				: audienceMentionMemberIds,
-		reachOutsideRoom: !!teamMentionRoomId,
+		reachOutsideRoom: teamDiscussion && !!sideMentionRoomId,
 		selfId: userData?.userId
 	};
 
@@ -4540,6 +4557,7 @@ export const MessageSubmitInterfaceComponent = ({
 		roomMembershipVersion,
 		liveMentionMembershipVersion,
 		participantsMembersLoad,
+		liveMentionState,
 		mentionDirectoryState
 	]);
 

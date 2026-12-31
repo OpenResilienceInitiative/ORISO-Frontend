@@ -58,6 +58,7 @@ import {
 	ALLOWED_TO_DEVICE_EVENT_TYPES,
 	isAllowedWidgetCapability
 } from './orisoWidgetCapabilities';
+import { deadlineSignal } from '../../../utils/mediaDeadline';
 
 /**
  * To-device events that carry per-participant media keys. These may only ever
@@ -599,7 +600,8 @@ export class OrisoWidgetDriver extends WidgetDriver {
 		}
 
 		const response = await fetch(url, {
-			headers: { Authorization: `Bearer ${token}` }
+			headers: { Authorization: `Bearer ${token}` },
+			signal: deadlineSignal()
 		});
 		if (!response.ok) {
 			throw new Error(

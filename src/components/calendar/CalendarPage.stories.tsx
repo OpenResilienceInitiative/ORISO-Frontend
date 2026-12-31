@@ -557,6 +557,17 @@ const Harness = (props: HarnessProps) => (
 	/>
 );
 
+/**
+ * The soft fade-in after loading (#2926) is off here: the play functions read
+ * an entry as soon as it is in the page, and one still at opacity 0 counts as
+ * invisible or faint. `softFadeInContract.test.ts` guards the fade itself.
+ */
+const NO_FADE_IN = `
+	.calEntry__inner,
+	.calEntry .calEntry__inner--listRow,
+	.calendarColumn__day { animation: none !important; }
+`;
+
 const meta: Meta<typeof Harness> = {
 	title: 'Templates/Calendar/Meine Termine',
 	component: Harness,
@@ -571,7 +582,15 @@ const meta: Meta<typeof Harness> = {
 			}
 		}
 	},
-	args: { role: 'consultant', scope: 'AGENCY', showUsernames: false }
+	args: { role: 'consultant', scope: 'AGENCY', showUsernames: false },
+	decorators: [
+		(Story) => (
+			<>
+				<style>{NO_FADE_IN}</style>
+				<Story />
+			</>
+		)
+	]
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -1028,12 +1047,17 @@ export const ListDarkReadable: Story = {
 	args: { initialView: 'list' },
 	globals: { scheme: 'dark', backgrounds: { value: 'dark' } },
 	play: async ({ canvasElement }) => {
+		// Both kinds: the free-time pills render before the entries do.
 		const rows = await waitFor(() => {
-			const found = canvasElement.querySelectorAll(
-				'.calEntry--appointment, .calendarQuick__freePill'
+			const entries = canvasElement.querySelectorAll(
+				'.calEntry--appointment'
 			);
-			expect(found.length).toBeGreaterThan(0);
-			return Array.from(found);
+			const pills = canvasElement.querySelectorAll(
+				'.calendarQuick__freePill'
+			);
+			expect(entries.length).toBeGreaterThan(0);
+			expect(pills.length).toBeGreaterThan(0);
+			return [...Array.from(entries), ...Array.from(pills)];
 		});
 		const weak = rows.flatMap((row) =>
 			describeLowContrast(findLowContrastText(row))

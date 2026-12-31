@@ -18,6 +18,7 @@ import { SESSION_LIST_TYPES } from '../session/sessionHelpers';
 import { Modality } from '../session/getModality';
 import en from '../../resources/i18n/en/common.json';
 import { chatTransportService } from '../../services/chatTransportService';
+import * as consultants from '../../api/apiGetAgencyConsultantList';
 
 vi.hoisted(() => {
 	Object.defineProperty(document, 'elementFromPoint', {
@@ -146,7 +147,13 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-const renderComposer = (room: ReturnType<typeof liveRoom>) => {
+const renderComposer = (
+	room: ReturnType<typeof liveRoom>,
+	{
+		activeSession = session,
+		targetRoomId
+	}: { activeSession?: any; targetRoomId?: string } = {}
+) => {
 	render(
 		<I18nextProvider i18n={i18n}>
 			<MemoryRouter>
@@ -156,7 +163,7 @@ const renderComposer = (room: ReturnType<typeof liveRoom>) => {
 						path: '/sessions'
 					}}
 				>
-					<ComposerStoryDecorator activeSession={session}>
+					<ComposerStoryDecorator activeSession={activeSession}>
 						<MatrixClientContext.Provider
 							value={{
 								matrixClientService: room.service as any,
@@ -166,6 +173,7 @@ const renderComposer = (room: ReturnType<typeof liveRoom>) => {
 							<MessageSubmitInterfaceComponent
 								autoFocusEditor={false}
 								placeholder="Synthetic message"
+								targetRoomId={targetRoomId}
 							/>
 						</MatrixClientContext.Provider>
 					</ComposerStoryDecorator>
@@ -219,4 +227,134 @@ it('drops a member who leaves while the @ list is open (#2800)', async () => {
 
 	await waitFor(() => expect(listText()).not.toMatch(/B\. P\./));
 	expect(listText()).toMatch(/Leon/);
+});
+
+// #3166: the supervision side room has its own members; the client chat's
+// audience says nothing about who reads along there.
+it('lists the supervision room members first and as in the chat', async () => {
+	const SIDE_ROOM_ID = '!supervision:example.org';
+	const client = liveRoom();
+	const sideMembers = [
+		{ userId: '@bart:beratung.local', membership: 'join' },
+		{ userId: '@sophie.super:beratung.local', membership: 'join' }
+	];
+	const clientChat = client.service.getClient().getRoom();
+	const sideRoom = {
+		roomId: SIDE_ROOM_ID,
+		getMembers: () => sideMembers,
+		getJoinedMembers: () => sideMembers,
+		membersLoaded: () => true
+	};
+	vi.spyOn(chatTransportService, 'getMatrixRoom').mockImplementation(
+		(roomId: string) =>
+			(roomId === SIDE_ROOM_ID ? sideRoom : clientChat) as any
+	);
+	client.service.getClient().getRoom = ((roomId: string) =>
+		roomId === SIDE_ROOM_ID ? sideRoom : clientChat) as any;
+	vi.spyOn(consultants, 'fetchAgencyConsultantList').mockResolvedValue([
+		{
+			consultantId: 'c-1',
+			displayName: 'Anna Absent',
+			username: 'anna.absent',
+			matrixUserId: '@anna.absent:beratung.local'
+		},
+		{
+			consultantId: 'c-2',
+			displayName: 'Sophie Super',
+			username: 'sophie.super',
+			matrixUserId: '@sophie.super:beratung.local'
+		}
+	] as any);
+	const oneToOne = {
+		...session,
+		isGroup: false,
+		isSession: true,
+		item: {
+			...session.item,
+			agencyId: 1,
+			conversationType: Modality.AGENCY_COUNSELLING
+		}
+	};
+
+	const openMentions = renderComposer(client, {
+		activeSession: oneToOne,
+		targetRoomId: SIDE_ROOM_ID
+	});
+	const listText = await openMentions();
+
+	await waitFor(() => expect(listText()).toMatch(/Sophie Super/));
+	const rows = Array.from(document.querySelectorAll('.mentionList__row')).map(
+		(row) => row.textContent || ''
+	);
+	expect(rows[0]).toContain('Sophie Super');
+	expect(rows[0]).not.toContain(en.message.mention.notInChat);
+	expect(rows[1]).toContain(en.message.mention.notInChat);
+});
+
+it('calls nobody "not in chat" before the side room members have loaded (#3166)', async () => {
+	const SIDE_ROOM_ID = '!supervision:example.org';
+	const client = liveRoom();
+	const clientChat = client.service.getClient().getRoom();
+	let loaded = false;
+	let finishLoading: () => void = () => undefined;
+	const loading = new Promise<void>((resolve) => {
+		finishLoading = resolve;
+	});
+	const sideMembers = () => [
+		{ userId: '@bart:beratung.local', membership: 'join' },
+		...(loaded
+			? [{ userId: '@sophie.super:beratung.local', membership: 'join' }]
+			: [])
+	];
+	const sideRoom = {
+		roomId: SIDE_ROOM_ID,
+		getMembers: sideMembers,
+		getJoinedMembers: sideMembers,
+		membersLoaded: () => loaded
+	};
+	const roomFor = (roomId: string) =>
+		(roomId === SIDE_ROOM_ID ? sideRoom : clientChat) as any;
+	vi.spyOn(chatTransportService, 'getMatrixRoom').mockImplementation(roomFor);
+	client.service.getClient().getRoom = roomFor;
+	vi.spyOn(chatTransportService, 'loadMatrixRoomMembers').mockImplementation(
+		async () => {
+			await loading;
+			loaded = true;
+			return sideMembers() as any;
+		}
+	);
+	vi.spyOn(consultants, 'fetchAgencyConsultantList').mockResolvedValue([
+		{
+			consultantId: 'c-2',
+			displayName: 'Sophie Super',
+			username: 'sophie.super',
+			matrixUserId: '@sophie.super:beratung.local'
+		}
+	] as any);
+
+	const openMentions = renderComposer(client, {
+		activeSession: {
+			...session,
+			isGroup: false,
+			isSession: true,
+			item: {
+				...session.item,
+				agencyId: 1,
+				conversationType: Modality.AGENCY_COUNSELLING
+			}
+		},
+		targetRoomId: SIDE_ROOM_ID
+	});
+	const listText = await openMentions();
+
+	await waitFor(() =>
+		expect(consultants.fetchAgencyConsultantList).toHaveBeenCalled()
+	);
+	await act(async () => {});
+	expect(listText()).not.toContain(en.message.mention.notInChat);
+
+	await act(async () => finishLoading());
+
+	await waitFor(() => expect(listText()).toMatch(/Sophie Super/));
+	expect(listText()).not.toContain(en.message.mention.notInChat);
 });

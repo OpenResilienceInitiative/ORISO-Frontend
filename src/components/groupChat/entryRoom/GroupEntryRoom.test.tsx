@@ -115,9 +115,11 @@ vi.mock('./GroupWaitingRoom', () => ({
 		onJoin: () => unknown;
 		admissionWaiting?: string;
 		openBeforeStart?: boolean;
+		deletionDueAt?: string | null;
 	}) => (
 		<div
 			data-testid="waiting-room"
+			data-deletion-due-at={props.deletionDueAt ?? ''}
 			data-planned={props.plannedStart?.toISOString()}
 			data-consent-recorded={String(Boolean(props.consentRecorded))}
 		>
@@ -901,5 +903,37 @@ describe('GroupEntryRoom', () => {
 		renderRoomAsCounsellor('/groups/abc/entry');
 
 		expect(await screen.findByTestId('counsellor-list')).toBeTruthy();
+	});
+});
+
+// #3181: the invitation link leads here as well.
+describe('GroupEntryRoom: deleted circle', () => {
+	afterEach(cleanup);
+
+	it('hands the room the deletion date and joins nobody, invite included', async () => {
+		vi.clearAllMocks();
+		sessionStorage.clear();
+		sessionState.ready = true;
+		sessionState.item = {
+			id: 15,
+			active: true,
+			matrixRoomId: '!room:oriso',
+			consultingType: 1,
+			topic: 'Trauerbegleitung',
+			deletionDueAt: '2027-01-13T09:00:00Z'
+		};
+		vi.mocked(apiGetAskerSessionList).mockImplementation(() =>
+			Promise.resolve({
+				sessions: [{ chat: sessionState.item }]
+			} as never)
+		);
+		renderRoom();
+
+		const room = await screen.findByTestId('waiting-room');
+		expect(room.getAttribute('data-deletion-due-at')).toBe(
+			'2027-01-13T09:00:00Z'
+		);
+		fireEvent.click(screen.getByText('join'));
+		expect(apiPutGroupChat).not.toHaveBeenCalled();
 	});
 });

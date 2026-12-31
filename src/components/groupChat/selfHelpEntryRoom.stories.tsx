@@ -374,8 +374,10 @@ const Room = ({
 	active = false,
 	joinBlocked = false,
 	joinNotice,
-	admissionWaiting
+	admissionWaiting,
+	deletionDueAt
 }: {
+	deletionDueAt?: string;
 	start?: Date;
 	rules?: string[];
 	live?: boolean;
@@ -403,6 +405,7 @@ const Room = ({
 				joinBlocked={joinBlocked}
 				joinNotice={joinNotice}
 				admissionWaiting={admissionWaiting}
+				deletionDueAt={deletionDueAt}
 				onJoin={() => undefined}
 				nowMs={live ? undefined : NOW}
 				upcomingDates={weekly(start)}
@@ -504,6 +507,31 @@ export const InviteBeforeStartDesktop: StoryObj = {
 	...InviteBeforeStartPhone,
 	name: 'Angemeldet · Warteuhr vor dem Start · Desktop',
 	globals: desktop1440Globals
+};
+
+/** FE#3181: a deleted circle is announced, not counted down to. */
+export const DeletedCircle: StoryObj = {
+	name: '1b — Gesprächskreis gelöscht',
+	render: () => <Room deletionDueAt="2026-09-20T09:00:00Z" />,
+	parameters: { layout: 'fullscreen' },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(
+			canvas.getByTestId('pending-deletion-notice')
+		).toHaveTextContent(/20\.09\.2026/);
+		await expect(canvas.queryByRole('timer')).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByTestId('group-entry-join')
+		).not.toBeInTheDocument();
+		/* No layout contract here: it asks for a gate, and a deleted circle
+		   has none, like an ended one. */
+	}
+};
+
+export const DeletedCirclePhone: StoryObj = {
+	...DeletedCircle,
+	name: '1b — Gesprächskreis gelöscht · Smartphone',
+	globals: phone390Globals
 };
 
 export const WaitingAreaOverdue: StoryObj = {
