@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { Meta, StoryObj } from '@storybook/react-vite';
 import { ProgressBar } from './ProgressBar';
 
@@ -45,4 +46,25 @@ export const Finished: Story = {
 		current: 100,
 		finish: true
 	}
+};
+
+/** A 3 px line in the parent's text colour, e.g. at the foot of a button. */
+export const Slim: Story = {
+	args: {
+		max: 5,
+		current: 2,
+		variant: 'slim'
+	},
+	render: (args) =>
+		React.createElement(
+			'div',
+			{
+				style: {
+					color: 'var(--m3-primary, #a5000a)',
+					padding: 16,
+					maxWidth: 320
+				}
+			},
+			React.createElement(ProgressBar, args)
+		)
 };

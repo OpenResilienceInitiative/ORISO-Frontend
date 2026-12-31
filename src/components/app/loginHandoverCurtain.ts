@@ -1,15 +1,10 @@
+import type { ThreadScene } from '../login/thread/threadScene';
+
 interface CurtainRect {
 	x: number;
 	y: number;
 	w: number;
 	h: number;
-}
-
-/** A line of the form's own words, as a place and a count of signs only. */
-interface CurtainMark extends CurtainRect {
-	n: number;
-	/** The words' font size in px. */
-	f?: number;
 }
 
 interface CurtainHeading {
@@ -40,11 +35,9 @@ export interface LoginHandoverCurtain {
 	sheet?: CurtainRect;
 	fields: CurtainRect[];
 	button?: CurtainRect;
-	/** The button's own colours, so the gathered pill keeps them. */
+	/** The button's own colours. */
 	buttonColor?: string;
 	buttonInk?: string;
-	/** Where the form's labels, links and icons stood: the signs go on there. */
-	marks?: CurtainMark[];
 }
 
 const boundedNumber = (
@@ -76,8 +69,6 @@ const readRect = (value: unknown): CurtainRect | undefined => {
 		return { x, y, w, h };
 	}
 };
-
-const MAX_MARKS = 24;
 
 const readHeading = (value: unknown): CurtainHeading | undefined => {
 	if (!value || typeof value !== 'object') return;
@@ -129,7 +120,6 @@ export const readLoginCurtain = (
 	const seam = 'seam' in value ? value.seam : undefined;
 	const buttonColor = 'buttonColor' in value ? value.buttonColor : undefined;
 	const buttonInk = 'buttonInk' in value ? value.buttonInk : undefined;
-	const marks = 'marks' in value ? value.marks : undefined;
 	if (
 		(axis !== 'horizontal' && axis !== 'vertical') ||
 		!boundedNumber(split, 12, 72) ||
@@ -166,35 +156,9 @@ export const readLoginCurtain = (
 			: [],
 		button: readRect(button),
 		...(cssColor(buttonColor) && { buttonColor }),
-		...(cssColor(buttonInk) && { buttonInk }),
-		...(Array.isArray(marks) &&
-			marks.length > 0 && {
-				marks: marks
-					.slice(0, MAX_MARKS)
-					.flatMap((mark): CurtainMark[] => {
-						// readRect only answers for an object, so `in` is safe below.
-						const rect = readRect(mark);
-						if (!rect) return [];
-						const n = 'n' in mark ? mark.n : undefined;
-						const f = 'f' in mark ? mark.f : undefined;
-						return boundedNumber(n, 1, 40) && Number.isInteger(n)
-							? [
-									{
-										...rect,
-										n,
-										...(boundedNumber(f, 8, 40) && { f })
-									}
-								]
-							: [];
-					})
-			})
+		...(cssColor(buttonInk) && { buttonInk })
 	};
 };
-
-// The form's words and icons, outside the fields and the button. Only their
-// place and length cross the page boundary, never their text.
-const MARKED =
-	'.loginForm__pane--login :is(h2, label, a, p, .MuiInputAdornment-root svg, .loginForm__register__separator, .loginForm__register button, .loginForm__securityTeaser > *)';
 
 /**
  * Ends the stage's opening slide at once (first visit, about 2.5 s). A quick
@@ -250,6 +214,8 @@ export const captureLoginCurtain = (
 		const node = stage?.querySelector(query);
 		if (!(node instanceof HTMLElement)) return;
 		const nodeStyle = getComputedStyle(node);
+		// Scrolled away under the form: the next page must not bring it back.
+		if (!isDesktop && node.getBoundingClientRect().top < 0) return;
 		// The desktop intro can still be arranging the title as a fast
 		// sign-in starts. Keep its public copy even if it is just offscreen.
 		const measured = geometry(node);
@@ -312,7 +278,14 @@ export const captureLoginCurtain = (
 		'--m3-primary',
 		'#a5000a'
 	);
-	const panelColor = color('--m3-background', '#fcf9f9');
+	// On phone and tablet the sheet around the form has a colour of its own.
+	const around = root.querySelector('.stageLayout__contentWrapper');
+	const aroundColor =
+		around && !isDesktop && getComputedStyle(around).backgroundColor;
+	const panelColor =
+		cssColor(aroundColor) && aroundColor !== 'rgba(0, 0, 0, 0)'
+			? aroundColor
+			: color('--m3-background', '#fcf9f9');
 	const sheet = root.querySelector('.loginForm');
 	const wrapper = root
 		.querySelector('.stageLayout__contentWrapper')
@@ -377,26 +350,18 @@ export const captureLoginCurtain = (
 				buttonColor: submitStyle.backgroundColor
 			}),
 		...(submitStyle &&
-			cssColor(submitStyle.color) && { buttonInk: submitStyle.color }),
-		marks: [...root.querySelectorAll<HTMLElement>(MARKED)]
-			.flatMap((node): CurtainMark[] => {
-				if (
-					!(node.offsetWidth > 0) ||
-					node.closest(
-						'.MuiOutlinedInput-input, .loginForm__otp:not(.loginForm__otp--active), .loginForm__actions, [aria-hidden="true"]:not(svg)'
-					)
-				)
-					return [];
-				const rect = geometry(node);
-				const f = parseFloat(getComputedStyle(node).fontSize);
-				const n =
-					node instanceof SVGElement
-						? 2
-						: Math.min(40, (node.textContent ?? '').trim().length);
-				return rect && n > 0
-					? [{ ...rect, n, ...(boundedNumber(f, 8, 40) && { f }) }]
-					: [];
-			})
-			.slice(0, MAX_MARKS)
+			cssColor(submitStyle.color) && { buttonInk: submitStyle.color })
 	};
 };
+
+/** What the app page needs to carry the login thread on (see app.html). */
+export interface LoginThreadMark {
+	worker: string;
+	module: boolean;
+	/** Wall-clock time of the press. */
+	startedAt: number;
+	/** How far the page has moved under the drawing since. */
+	shift: { x: number; y: number };
+	/** The thread's geometry, without anything the person typed. */
+	scene: ThreadScene;
+}

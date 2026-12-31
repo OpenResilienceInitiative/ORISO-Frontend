@@ -1,8 +1,10 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import {
 	readLoginCurtain,
-	type LoginHandoverCurtain
+	type LoginHandoverCurtain,
+	type LoginThreadMark
 } from './loginHandoverCurtain';
+import type { LoginPagePicture } from './loginPagePicture';
 import {
 	displayStorageKey,
 	parseDisplayPreferences
@@ -48,6 +50,8 @@ interface StoredHandover {
 	at: number;
 	scheme?: LoginHandoverScheme;
 	curtain?: LoginHandoverCurtain;
+	page?: LoginPagePicture;
+	thread?: LoginThreadMark;
 	background?: string;
 	animation?: { src: string; rect: SnapshotRect };
 	label?: { text: string; rect: SnapshotRect; font: string; color: string };
@@ -166,7 +170,7 @@ let detailCap = 0;
 export const LOGIN_HANDOVER_CONTENT_GRACE_MS = 250;
 /**
  * Content is never worth waiting for longer than this after "ready". The
- * sign scene runs meanwhile; on a slow phone the previews took over 8 s to
+ * thread runs on meanwhile; on a slow phone the previews took over 8 s to
  * decrypt (#2774), and an earlier opening showed them change.
  */
 export const LOGIN_HANDOVER_FINISH_MAX_WAIT_MS = 15_000;
@@ -357,24 +361,32 @@ const snapshotHandoverScreen = (): Omit<StoredHandover, 'at'> => {
  * Right before the document load to the app: lets the next document continue
  * the screen (see `app.html`).
  */
-export const persistLoginHandover = () => {
+export const persistLoginHandover = (standing?: {
+	/** The login page as it stands, for app.html to repaint. */
+	page?: LoginPagePicture;
+	thread?: LoginThreadMark;
+}) => {
 	const storage = getStorage();
 	const at = Date.now();
 	const scheme = handoverScheme ?? systemScheme();
 	if (sourceCurtain) {
-		try {
-			storage?.setItem(
-				LOGIN_HANDOVER_STORAGE_KEY,
-				JSON.stringify({
-					at,
-					scheme,
-					background: sourceCurtain.panelColor,
-					curtain: sourceCurtain
-				})
-			);
-			return;
-		} catch {
-			// Try a plain loading mark if storage is full.
+		const mark = {
+			at,
+			scheme,
+			background: sourceCurtain.panelColor,
+			curtain: sourceCurtain
+		};
+		// Over quota: the curtain alone, then a plain loading mark.
+		for (const value of [{ ...mark, ...standing }, mark]) {
+			try {
+				storage?.setItem(
+					LOGIN_HANDOVER_STORAGE_KEY,
+					JSON.stringify(value)
+				);
+				return;
+			} catch {
+				// Try the smaller one.
+			}
 		}
 	}
 	const snapshot = snapshotHandoverScreen();
@@ -396,6 +408,15 @@ export const persistLoginHandover = () => {
 	}
 };
 
+/** How long the curtain takes to part; app.html moves it over the same time. */
+export const LOGIN_HANDOVER_OPEN_MS = 560;
+
+/** Tells app.html to stop the thread's worker, then removes the still. */
+const endSplash = (splash: HTMLElement | null) => {
+	splash?.dispatchEvent(new Event('oriso:login-thread-end'));
+	splash?.remove();
+};
+
 const getSplash = () => document.getElementById(LOGIN_HANDOVER_SPLASH_ID);
 
 export const isLoginHandoverDocumentCurtain = () =>
@@ -405,7 +426,7 @@ export const isLoginHandoverDocumentCurtain = () =>
 /** Removes the still that `app.html` painted, once React's screen is up. */
 export const removeLoginHandoverSplash = () => {
 	if (typeof document === 'undefined') return;
-	getSplash()?.remove();
+	endSplash(getSplash());
 };
 
 const clearLoginHandover = (ready: boolean) => {
@@ -428,9 +449,9 @@ const clearLoginHandover = (ready: boolean) => {
 			!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 		) {
 			curtain.dataset.phase = 'revealing';
-			// The same two panels remain in the new document until their 480 ms
-			// opening ends. A timer also cleans up when a tab is hidden mid-reveal.
-			window.setTimeout(() => curtain.remove(), 480);
+			// The curtain parts with the page on it (app.html). A timer
+			// also cleans up when a tab is hidden mid-reveal.
+			window.setTimeout(() => endSplash(curtain), LOGIN_HANDOVER_OPEN_MS);
 		} else {
 			removeLoginHandoverSplash();
 		}

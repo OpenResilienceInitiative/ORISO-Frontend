@@ -16,7 +16,7 @@ const check = (code: string, file = 'src/components/x/x.styles.scss') =>
 			rules: {
 				'oriso/brand-text-contrast': [
 					true,
-					{ ignoreFiles: ['loginMatrix'] }
+					{ ignoreFiles: ['src/components/login/'] }
 				]
 			}
 		}
@@ -47,7 +47,7 @@ describe('brand colour as text lint rule', () => {
 			(
 				await check(
 					'.a { color: var(--m3-primary); }',
-					'src/components/app/loginMatrixFeedback.scss'
+					'src/components/login/login.styles.scss'
 				)
 			).errored
 		).toBe(false);

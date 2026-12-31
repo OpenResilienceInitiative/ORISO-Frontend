@@ -2034,11 +2034,6 @@
 		},
 		"warning": {
 			"failed": {
-				"app": {
-					"otp": {
-						"missing": "Lütfen iki faktörlü kimlik doğrulama için uygulamanızdaki kodu girin."
-					}
-				},
 				"email": {
 					"otp": {
 						"missing": "İki faktörlü kimlik doğrulama için lütfen e-postanızdaki kodu girin."
@@ -5599,6 +5594,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "Kimlik doğrulama uygulamanızdaki kodu girin.",
 				"step2": {
 					"copy": "Lütfen akıllı telefonunuza veya tabletinize FreeOTP veya Google Authenticator uygulaması gibi uygun bir kimlik doğrulayıcı uygulaması yükleyin. Her iki uygulama da Google Play veya Apple App Store'da mevcuttur.",
 					"download": {
@@ -5662,8 +5658,8 @@
 					"valid": "E-posta adresinizi girin"
 				},
 				"resend": {
-					"headline": "İşe yaramadı mı?",
-					"hint": "E-posta adresinize bir kod gönderdik. Lütfen kodu giriniz.",
+					"headline": "Kod yok mu?",
+					"hint": "Az önce gönderdiğimiz e-postadaki kodu girin.",
 					"new": "Yeni kod gönder",
 					"sent": "Yeni kod gönderildi",
 					"countdown": "Yeni kod gönder ({{time}})",

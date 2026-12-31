@@ -527,13 +527,10 @@ $link-hover-text-decoration: $link-text-decoration !default;
 		}
 	}
 
-	&__emailHint {
-		width: 280px;
-		margin-bottom: $grid-base-three;
-
-		@include breakpoint($fromLarge) {
-			width: 320px;
-		}
+	// As far from the code field below as from the password field above.
+	&__codeHint {
+		width: 100%;
+		margin-bottom: 4px;
 	}
 
 	/* One box shape for every informational line in the form; each state
@@ -594,29 +591,5 @@ body[data-oriso-login-dark] {
 
 	.m3Dialog .m3Dialog__backdrop {
 		background: color-mix(in srgb, var(--m3-scrim, #000) 80%, transparent);
-	}
-}
-
-.loginForm__wait {
-	position: fixed;
-	z-index: 5;
-	inset-block-end: 1rem;
-	inset-inline-start: 50%;
-	transform: translateX(-50%);
-	padding: 0.5rem 1rem;
-	border-radius: 2rem;
-	background: var(--m3-surface-container-lowest, #fff);
-	color: var(--m3-on-surface, #1b1b1c);
-	box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.12);
-	pointer-events: none;
-
-	@media (prefers-reduced-motion: no-preference) {
-		animation: login-wait-label 120ms ease-out 350ms backwards;
-	}
-}
-
-@keyframes login-wait-label {
-	from {
-		opacity: 0;
 	}
 }

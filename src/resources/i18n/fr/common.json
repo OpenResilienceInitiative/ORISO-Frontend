@@ -2034,11 +2034,6 @@
 		},
 		"warning": {
 			"failed": {
-				"app": {
-					"otp": {
-						"missing": "Veuillez saisir le code de votre application pour l'authentification à deux facteurs."
-					}
-				},
 				"email": {
 					"otp": {
 						"missing": "Veuillez saisir le code figurant dans votre e-mail pour l'authentification à deux facteurs."
@@ -5599,6 +5594,7 @@
 	"twoFactorAuth": {
 		"activate": {
 			"app": {
+				"hint": "Saisissez le code de votre application d'authentification.",
 				"step2": {
 					"copy": "Veuillez installer une application d'authentification appropriée sur votre smartphone ou votre tablette, comme par exemple l'application FreeOTP ou Google Authenticator. Ces deux applications sont disponibles sur Google Play ou Apple App Store.",
 					"download": {
@@ -5662,8 +5658,8 @@
 					"valid": "Indiquer l'adresse e-mail"
 				},
 				"resend": {
-					"headline": "Ça n'a pas marché ?",
-					"hint": "Nous vous avons envoyé un code à votre adresse e-mail. Veuillez saisir ce code.",
+					"headline": "Pas de code ?",
+					"hint": "Saisissez le code reçu à l'instant par e-mail.",
 					"new": "Envoyer un nouveau code",
 					"sent": "Nouveau code envoyé",
 					"countdown": "Envoyer un nouveau code ({{time}})",

@@ -1,0 +1,81 @@
+// The red thread: the button closes to a fine line, which the layer above the
+// page carries on (LINE_AT_MS and LINE_HALF in threadScene.ts).
+.loginThreadLayer {
+	position: fixed;
+	inset: 0 auto auto 0;
+	z-index: 30;
+	pointer-events: none;
+	transition: opacity 200ms ease-out;
+}
+
+@keyframes login-button-line {
+	from {
+		clip-path: inset(0 0 round 100px);
+	}
+
+	to {
+		clip-path: inset(calc(50% - 0.8px) 32% round 100px);
+	}
+}
+
+.loginForm--thread .loginForm__actions button {
+	animation: login-button-line 520ms cubic-bezier(0.45, 0, 0.15, 1) both;
+
+	// The label goes first: a line has no words.
+	> span {
+		opacity: 0;
+		transition: opacity 160ms ease-out;
+	}
+}
+
+.loginForm[data-thread='on'] .loginForm__actions button {
+	visibility: hidden;
+}
+
+// Back from a pending sign-in: the line opens into the button again.
+.loginForm[data-thread='opening'] .loginForm__actions button {
+	animation: login-button-line 440ms cubic-bezier(0.45, 0, 0.15, 1) reverse
+		both;
+}
+
+// Accepted: the typed values fade, signs take their place on the layer.
+.loginForm--thread input {
+	transition:
+		color 240ms ease-out,
+		-webkit-text-fill-color 240ms ease-out;
+}
+
+.loginForm[data-sealed] input {
+	color: transparent !important;
+	-webkit-text-fill-color: transparent !important;
+}
+
+// The code field: the thread draws the outline, then the field's own ring,
+// label and icon take over.
+.loginForm__otp {
+	fieldset,
+	label,
+	.MuiInputAdornment-root {
+		transition:
+			opacity 220ms ease-out,
+			border-color 160ms ease-out;
+	}
+
+	&[data-reveal] {
+		// Gone at once; only the way back is a fade.
+		fieldset,
+		label,
+		.MuiInputAdornment-root {
+			transition: none;
+		}
+
+		fieldset {
+			border-color: transparent !important;
+		}
+
+		label,
+		.MuiInputAdornment-root {
+			opacity: 0;
+		}
+	}
+}

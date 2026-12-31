@@ -1,0 +1,57 @@
+// While sign-in is pending the button keeps its colour, so the press reads as
+// accepted, not as switched off.
+.loginForm--pending .loginForm__actions button:disabled {
+	background-color: var(--m3-primary, #a5000a);
+	color: var(--m3-on-primary, #fff);
+	opacity: 1;
+	box-shadow: none;
+}
+
+// Without the thread the button names the step. Its own label stays in place,
+// only transparent, so the layout and the accessible name do not change.
+.loginForm button:has(> .loginPendingStep) {
+	position: relative;
+
+	> span:not(.loginPendingStep) {
+		opacity: 0;
+	}
+}
+
+.loginPendingStep {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+
+	&__text {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		padding-inline: 1rem;
+	}
+
+	&--progress &__text {
+		translate: 0 -2px;
+
+		@media (prefers-reduced-motion: no-preference) {
+			animation: login-pending-step 150ms ease-out both;
+		}
+	}
+
+	// A short line under the words, well inside the pill's round ends.
+	&__bar {
+		position: absolute;
+		inset-inline: 30%;
+		inset-block-end: 7px;
+		border-radius: 2px;
+		overflow: hidden;
+	}
+}
+
+@keyframes login-pending-step {
+	from {
+		opacity: 0;
+	}
+}

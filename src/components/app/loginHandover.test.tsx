@@ -20,6 +20,7 @@ import {
 	LOGIN_HANDOVER_HTML_CLASS,
 	LOGIN_HANDOVER_MAX_AGE_MS,
 	LOGIN_HANDOVER_SETTLE_MS,
+	LOGIN_HANDOVER_OPEN_MS,
 	LOGIN_HANDOVER_STORAGE_KEY,
 	persistLoginHandover,
 	readPendingLoginHandover,
@@ -55,6 +56,39 @@ describe('login handover state', () => {
 	beforeEach(() => {
 		sessionStorage.clear();
 		resetLoginHandoverForTests(false);
+	});
+
+	it('keeps the curtain when the page picture is too large to store', () => {
+		beginLoginHandover({ curtain });
+		const store = Storage.prototype.setItem;
+		const full = vi
+			.spyOn(Storage.prototype, 'setItem')
+			.mockImplementation(function (this: Storage, key, value) {
+				if (value.length > 5000) throw new Error('quota');
+				store.call(this, key, value);
+			});
+		persistLoginHandover({
+			page: {
+				width: 1,
+				height: 1,
+				parts: [
+					{
+						k: 'image',
+						x: 0,
+						y: 0,
+						w: 1,
+						h: 1,
+						src: 'x'.repeat(6000)
+					}
+				]
+			}
+		});
+		full.mockRestore();
+		const kept = JSON.parse(
+			sessionStorage.getItem(LOGIN_HANDOVER_STORAGE_KEY)!
+		);
+		expect(kept.curtain).toEqual(curtain);
+		expect(kept.page).toBeUndefined();
 	});
 
 	it('reads a fresh mark and ignores stale or broken ones', () => {
@@ -271,7 +305,7 @@ describe('LoginHandoverGate', () => {
 		expect(splash.dataset.phase).toBeUndefined();
 		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_SETTLE_MS));
 		expect(splash.dataset.phase).toBe('revealing');
-		act(() => vi.advanceTimersByTime(480));
+		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_OPEN_MS));
 		expect(splash.isConnected).toBe(false);
 	});
 
@@ -320,7 +354,7 @@ describe('LoginHandoverGate', () => {
 			)
 		);
 		expect(splash.dataset.phase).toBe('revealing');
-		act(() => vi.advanceTimersByTime(480));
+		act(() => vi.advanceTimersByTime(LOGIN_HANDOVER_OPEN_MS));
 		expect(splash.isConnected).toBe(false);
 	});
 

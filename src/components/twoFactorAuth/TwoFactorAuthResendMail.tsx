@@ -27,6 +27,10 @@ interface TwoFactorAuthResendMailProps {
 	initialCooldownSeconds?: number;
 	/** Shown from the start, e.g. when sign-in already hit the code limit. */
 	initialNotice?: 'tooMany';
+	/** Offers the new code at once, e.g. after a code was refused. */
+	offerNow?: boolean;
+	/** Sign-in is running: nothing new unfolds under it. */
+	isPaused?: boolean;
 }
 
 export const TwoFactorAuthResendMail: React.FC<
@@ -34,7 +38,9 @@ export const TwoFactorAuthResendMail: React.FC<
 > = ({
 	onResend,
 	initialCooldownSeconds = EMAIL_CODE_RESEND_COOLDOWN_SECONDS,
-	initialNotice
+	initialNotice,
+	offerNow = false,
+	isPaused = false
 }) => {
 	const { t: translate } = useTranslation();
 	const hintId = useId();
@@ -76,6 +82,24 @@ export const TwoFactorAuthResendMail: React.FC<
 		}, 1000);
 		return () => window.clearInterval(timer);
 	}, [availableAt, secondsUntil]);
+
+	// Asking for a new code right beside the empty field reads as "something
+	// went wrong". It is offered once the mail has had time to arrive.
+	const [hasWaited, setHasWaited] = useState(initialCooldownSeconds <= 0);
+	useEffect(() => {
+		const timer = window.setTimeout(
+			() => setHasWaited(true),
+			Math.min(
+				initialCooldownSeconds,
+				EMAIL_CODE_RESEND_COOLDOWN_SECONDS
+			) * 1000
+		);
+		return () => window.clearTimeout(timer);
+	}, [initialCooldownSeconds]);
+	const isDue = hasWaited || offerNow || notice !== null;
+	// Once there it stays: folding it away again would only unsettle the page.
+	const [isOffered, setIsOffered] = useState(isDue);
+	if (isDue && !isPaused && !isOffered) setIsOffered(true);
 
 	const isBlocked = isSending || secondsLeft > 0;
 
@@ -131,35 +155,45 @@ export const TwoFactorAuthResendMail: React.FC<
 
 	return (
 		<div className="twoFactorAuthResendMail">
-			<Text
-				className="bold"
-				text={translate('twoFactorAuth.activate.email.resend.headline')}
-				type="infoLargeStandard"
-			/>
-			{/* aria-disabled, not disabled: the button keeps keyboard focus
-			    while the countdown runs instead of dropping it on <body>. */}
-			<button
-				type="button"
-				className="twoFactorAuthResendMail__link"
-				aria-disabled={isBlocked}
-				aria-describedby={hintId}
-				onClick={handleClick}
+			{/* Takes no room until it is due: an empty gap under the field looks
+			    as if text were still loading. Then it unfolds. */}
+			<div
+				className={`twoFactorAuthResendMail__offer${
+					isOffered ? ' twoFactorAuthResendMail__offer--shown' : ''
+				}`}
+				style={isOffered ? undefined : { visibility: 'hidden' }}
 			>
-				{secondsLeft > 0
-					? translate(
-							'twoFactorAuth.activate.email.resend.countdown',
-							{
-								time: formatResendCountdown(secondsLeft)
-							}
-						)
-					: translate('twoFactorAuth.activate.email.resend.new')}
-			</button>
-			<p
-				id={hintId}
-				className="text text__infoSmall twoFactorAuthResendMail__hint"
-			>
-				{translate('twoFactorAuth.activate.email.resend.onlyLatest')}
-			</p>
+				<div className="twoFactorAuthResendMail__offerLine">
+					<Text
+						text={translate(
+							'twoFactorAuth.activate.email.resend.headline'
+						)}
+						type="infoLargeAlternative"
+					/>
+					{/* aria-disabled, not disabled: the button keeps keyboard focus
+				    while the countdown runs instead of dropping it on <body>. */}
+					<button
+						type="button"
+						className="twoFactorAuthResendMail__link"
+						aria-disabled={isBlocked}
+						aria-describedby={
+							notice === 'sent' ? hintId : undefined
+						}
+						onClick={handleClick}
+					>
+						{isOffered && secondsLeft > 0
+							? translate(
+									'twoFactorAuth.activate.email.resend.countdown',
+									{
+										time: formatResendCountdown(secondsLeft)
+									}
+								)
+							: translate(
+									'twoFactorAuth.activate.email.resend.new'
+								)}
+					</button>
+				</div>
+			</div>
 			{/* Always rendered: a live region must exist before its text
 			    changes, or screen readers miss the announcement. */}
 			<p
@@ -193,6 +227,17 @@ export const TwoFactorAuthResendMail: React.FC<
 					</>
 				)}
 			</p>
+			{/* Only matters once there is more than one code. */}
+			{notice === 'sent' && (
+				<p
+					id={hintId}
+					className="text text__infoSmall twoFactorAuthResendMail__hint"
+				>
+					{translate(
+						'twoFactorAuth.activate.email.resend.onlyLatest'
+					)}
+				</p>
+			)}
 		</div>
 	);
 };

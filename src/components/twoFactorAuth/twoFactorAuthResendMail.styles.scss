@@ -1,9 +1,36 @@
 .twoFactorAuthResendMail {
 	text-align: left;
 
-	.bold {
-		margin: 0;
-		font-weight: bold;
+	&__offer {
+		display: grid;
+		grid-template-rows: 0fr;
+		opacity: 0;
+
+		&--shown {
+			grid-template-rows: 1fr;
+			opacity: 1;
+
+			@media (prefers-reduced-motion: no-preference) {
+				transition:
+					grid-template-rows 320ms cubic-bezier(0.2, 0, 0, 1),
+					opacity 280ms ease-out 120ms;
+			}
+		}
+	}
+
+	&__offerLine {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: 6px;
+		min-block-size: 0;
+		overflow: hidden;
+	}
+
+	// Room for the focus ring, which the folded line would clip.
+	&__offer--shown &__offerLine {
+		overflow: clip;
+		overflow-clip-margin: 4px;
 	}
 
 	.text {
@@ -52,8 +79,7 @@
 
 	// Descendant selectors: they must outrank `.text { margin: 0 }` above.
 	.twoFactorAuthResendMail__hint {
-		// Clear of the link's focus ring.
-		margin-top: 6px;
+		margin-top: 2px;
 		color: var(--m3-on-surface-variant, $tertiary);
 	}
 

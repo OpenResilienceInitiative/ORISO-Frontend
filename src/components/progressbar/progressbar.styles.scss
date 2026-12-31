@@ -30,3 +30,22 @@
 		transition: width 0.1s linear;
 	}
 }
+
+// A thin line in the colour of its parent (e.g. inside a filled button).
+.progressbar--slim {
+	height: 3px;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background: color-mix(in srgb, currentcolor 25%, transparent);
+
+	.progressbar__progress {
+		height: 100%;
+		background: currentcolor;
+		transition: width 300ms cubic-bezier(0.2, 0, 0, 1);
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+	}
+}
