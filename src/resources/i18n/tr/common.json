@@ -10007,6 +10007,32 @@
 		"confirm": "Randevu ertesi gün bitiyor. Doğru mu?",
 		"confirmYes": "Evet, doğru"
 	},
+	"aiImageConsent": {
+		"menu": "Onaylar",
+		"dialog": {
+			"title": "Bu görüşmede yapay zekâ ile görsel kontrolü",
+			"notice": "Görseller gösterilmeden önce bir yapay zekâ (Mistral, AB) tarafından otomatik olarak kontrol edilir.",
+			"details": "Böylece kimse beklemediği rahatsız edici görseller görmez. Bu görüşme için bir kez onay verirsiniz ve onayınızı istediğiniz zaman menüdeki “Onaylar” bölümünden geri alabilirsiniz.",
+			"forwardTitle": "İletirken yapay zekâ ile görsel kontrolü",
+			"forwardDetails": "Görsel gönderilmeden önce şu sohbetler için onay verirsiniz: {{names}}. Onayınızı istediğiniz zaman ilgili sohbetin menüsündeki “Onaylar” bölümünden geri alabilirsiniz.",
+			"confirm": "Onayla ve gönder"
+		},
+		"consents": {
+			"title": "Onaylar",
+			"description": "Bu görüşme için verdiğiniz onaylar.",
+			"aiImageCheck": "Yapay zekâ ile görsel kontrolü",
+			"loading": "Yükleniyor …",
+			"loadFailed": "Yüklenemedi. Lütfen onaylarınızı daha sonra yeniden açın.",
+			"given": "Verildi",
+			"givenOn": "{{date}} tarihinde verildi",
+			"revokedOn": "{{date}} tarihinde geri alındı",
+			"notGiven": "Verilmedi"
+		},
+		"error": {
+			"title": "Onay kaydedilmedi",
+			"text": "Lütfen tekrar deneyin."
+		}
+	},
 	"sessionDeletion": {
 		"window": {
 			"seconds_one": "{{count}} saniye içinde",

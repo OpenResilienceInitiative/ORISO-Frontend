@@ -112,6 +112,8 @@ const DECRYPTION_FINISHED = 'decryption_finished';
 interface AttachmentPreparation {
 	pending: boolean;
 	objectUrl: string | null;
+	/** Aborted when this picture or its check path is gone. */
+	unmounted: AbortController;
 }
 
 /**
@@ -193,11 +195,14 @@ const MessageAttachmentContent = ({
 	React.useLayoutEffect(() => {
 		const owner: AttachmentPreparation = {
 			pending: false,
-			objectUrl: null
+			objectUrl: null,
+			unmounted: new AbortController()
 		};
 		preparation.current = owner;
 		return () => {
 			preparation.current = null;
+			// Also when the consent was withdrawn: the check path is the key.
+			owner.unmounted.abort();
 			// Release the URL even if its state update never committed.
 			if (owner.objectUrl) {
 				window.URL.revokeObjectURL(owner.objectUrl);
@@ -280,8 +285,10 @@ const MessageAttachmentContent = ({
 		const scan = isMediaContentScannerEnabled();
 		try {
 			if (isAiImageCheck) {
-				const outcome =
-					await downloadAiScannedEncryptedMedia(matrixEncryptedFile);
+				const outcome = await downloadAiScannedEncryptedMedia(
+					matrixEncryptedFile,
+					owner.unmounted.signal
+				);
 				if (outcome.state === 'safe') {
 					finish(outcome.data);
 				} else if (isCurrent()) {

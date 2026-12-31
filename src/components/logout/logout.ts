@@ -16,6 +16,7 @@ import { sessionKindRegistry } from '../../utils/displayFilter/sessionKindRegist
 import { forgetKnownAppointments } from '../sessionsList/timeline/conversationAppointments';
 import { forgetReleasedAttachments } from '../message/releasedAttachments';
 import { forgetOwnUploadPreviews } from '../../utils/ownUploadPreviews';
+import { forgetMediaAiConsents } from '../aiImageConsent/mediaAiConsentStore';
 import { forgetKnockBlocks } from '../call/knockFallback/knockFallback';
 import {
 	dropSessionMemory,
@@ -238,6 +239,7 @@ const clearTabSessionRuntime = () => {
 	forgetKnownAppointments();
 	forgetReleasedAttachments();
 	forgetOwnUploadPreviews();
+	forgetMediaAiConsents();
 	// B14: knock blocks, also the in-memory copy (the storage sweep below
 	// takes the last decline text).
 	forgetKnockBlocks();

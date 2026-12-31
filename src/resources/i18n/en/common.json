@@ -9932,6 +9932,32 @@
 		"confirm": "The appointment ends the next day. Is that right?",
 		"confirmYes": "Yes, that is right"
 	},
+	"aiImageConsent": {
+		"menu": "Consents",
+		"dialog": {
+			"title": "AI image check in this conversation",
+			"notice": "Before they are shown, pictures are checked automatically by an AI (Mistral, EU).",
+			"details": "This way nobody sees disturbing pictures by surprise. You agree once for this conversation and can withdraw your consent at any time in the menu under \"Consents\".",
+			"forwardTitle": "AI image check when forwarding",
+			"forwardDetails": "You agree for these chats before the picture goes there: {{names}}. You can withdraw your consent at any time in the menu of each chat under \"Consents\".",
+			"confirm": "Agree and send"
+		},
+		"consents": {
+			"title": "Consents",
+			"description": "Your consents for this conversation.",
+			"aiImageCheck": "AI image check",
+			"loading": "Loading …",
+			"loadFailed": "Could not be loaded. Please open your consents again later.",
+			"given": "Given",
+			"givenOn": "Given on {{date}}",
+			"revokedOn": "Withdrawn on {{date}}",
+			"notGiven": "Not given"
+		},
+		"error": {
+			"title": "Consent not saved",
+			"text": "Please try again."
+		}
+	},
 	"sessionDeletion": {
 		"window": {
 			"seconds_one": "in {{count}} second",

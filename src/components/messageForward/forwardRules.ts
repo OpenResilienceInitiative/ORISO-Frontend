@@ -2,6 +2,7 @@ import type {
 	GroupChatItemInterface,
 	ListItemInterface
 } from '../../globalState/interfaces/SessionsDataInterface';
+import { resolveConversationAgencyId } from '../../utils/conversationFeatureSettings';
 
 /**
  * Who may forward what, and where to (P1 v2.0.21, decided by Frank on
@@ -63,6 +64,8 @@ export const canForwardFromConversation = (
 export interface ForwardTarget {
 	roomId: string;
 	name: string;
+	/** The Beratungsstelle whose settings apply there; unset when unknown. */
+	agencyId?: number;
 }
 
 const isJoinedActiveChat = (chat: GroupChatItemInterface): boolean =>
@@ -103,7 +106,10 @@ export const forwardTargetsFrom = (
 			return;
 		}
 		seen.add(roomId);
-		targets.push({ roomId, name: chat.topic || roomId });
+		const agencyId = resolveConversationAgencyId(chat);
+		const target: ForwardTarget = { roomId, name: chat.topic || roomId };
+		if (agencyId !== undefined) target.agencyId = agencyId;
+		targets.push(target);
 	});
 	return targets.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 };

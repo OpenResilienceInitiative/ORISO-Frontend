@@ -112,6 +112,9 @@ import { useSearchParam } from '../../hooks/useSearchParams';
 import { useTranslation } from 'react-i18next';
 import { ReactComponent as CreateAppointmentIcon } from '../../resources/img/icons/calendar-plus.svg';
 import { ReactComponent as KeepAccountIcon } from '../../resources/img/icons/add-shield.svg';
+import { ReactComponent as AiImageConsentIcon } from '../../resources/img/icons/ai-image-check.svg';
+import { useMediaAiScan } from '../../hooks/useMediaAiScan';
+import { useAiImageConsentsMenuEntry } from '../aiImageConsent/useAiImageConsentsMenuEntry';
 import { useKeepAccountDialog } from '../temporaryAccount/KeepAccountEntry';
 import { ReactComponent as SendNewLinkIcon } from '../../resources/img/icons/url.svg';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -237,6 +240,8 @@ export interface SessionMenuProps {
 	onSwitchTeamChatOff?: () => Promise<void> | void;
 	/** The team-chat switch in flight; its row is disabled meanwhile. */
 	teamChatToggling?: 'on' | 'off' | null;
+	/** #2976: the case's side rooms this viewer writes in, for their consents. */
+	sideRoomIds?: { supervision?: string; team?: string };
 	/**
 	 * #2252: "Neuen Link senden" for an expired Direkteinladung of this
 	 * conversation. Set only while there is one.
@@ -393,6 +398,43 @@ export const SessionMenu = (props: SessionMenuProps) => {
 	const [notifConfigOpen, setNotifConfigOpen] = useState(false);
 	/* UserService#1662: a guest without an account can keep it from here. */
 	const keepAccount = useKeepAccountDialog();
+	/* #2976: "Einwilligungen" holds the AI image check consent of each room
+	   of this conversation; offered only where the check is on for its chat
+	   type. The room's type counts, not the viewer's role: a supervisor
+	   reads the client chat under the client chat's switch. */
+	const mainAiScan = useMediaAiScan(
+		currentTenantSettings,
+		activeSession.isGroup
+			? 'group'
+			: getModality(activeSession) === Modality.LIVE_CHAT
+				? 'anonymous'
+				: 'oneOnOne'
+	).state;
+	const supervisionAiScan = useMediaAiScan(
+		currentTenantSettings,
+		'supervision'
+	).state;
+	const teamAiScan = useMediaAiScan(currentTenantSettings, 'team').state;
+	const holdsAiConsent = (state: string) =>
+		state === 'on' || state === 'unavailable';
+	const aiImageConsents = useAiImageConsentsMenuEntry([
+		{
+			roomId: activeSession.item?.matrixRoomId ?? undefined,
+			active: holdsAiConsent(mainAiScan),
+			label: translate('chatStage.switcher.mainChat'),
+			isMain: true
+		},
+		{
+			roomId: props.sideRoomIds?.supervision,
+			active: holdsAiConsent(supervisionAiScan),
+			label: translate('chatStage.menu.supervisionChat')
+		},
+		{
+			roomId: props.sideRoomIds?.team,
+			active: holdsAiConsent(teamAiScan),
+			label: translate('chatStage.menu.teamChat')
+		}
+	]);
 	const { settings: notifSettings, updateSettings: updateNotifSettings } =
 		useNotificationSettings();
 	const appConfig = useAppConfig();
@@ -1703,6 +1745,27 @@ export const SessionMenu = (props: SessionMenuProps) => {
 									</button>
 								)}
 
+								{aiImageConsents.available && (
+									<button
+										type="button"
+										className="sessionMenu__item chatMenuDropdown__item"
+										onClick={() => {
+											closeMenu();
+											aiImageConsents.openDialog();
+										}}
+										data-cy="session-menu-consents"
+									>
+										<SessionMenuItemContent
+											icon={
+												<AiImageConsentIcon data-icon-id="ui-icon:ai-image-check:base" />
+											}
+											title={translate(
+												'aiImageConsent.menu'
+											)}
+										/>
+									</button>
+								)}
+
 								{props.onSendNewLink && (
 									<button
 										type="button"
@@ -2142,6 +2205,7 @@ export const SessionMenu = (props: SessionMenuProps) => {
 				/>
 			)}
 			{keepAccount.dialog}
+			{aiImageConsents.dialog}
 			<RestoreRefusedDialog
 				reason={restoreRefusal}
 				onClose={() => setRestoreRefusal(null)}

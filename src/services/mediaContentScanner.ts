@@ -209,7 +209,8 @@ type MatrixClientLike = {
 
 const askScanner = async (
 	base: string,
-	encryptedFile: MatrixEncryptedFile
+	encryptedFile: MatrixEncryptedFile,
+	signal?: AbortSignal
 ): Promise<ScannerAnswer> => {
 	const session = scannerSession(base);
 	if ('reason' in session) {
@@ -241,6 +242,10 @@ const askScanner = async (
 	) {
 		return { kind: 'failed', reason: 'matrix-session-unavailable' };
 	}
+	// So can the consent (#2976): withdrawn meanwhile, the file stays here.
+	if (signal?.aborted) {
+		return { kind: 'failed', reason: 'no-longer-wanted' };
+	}
 
 	let response: Response;
 	try {
@@ -251,7 +256,8 @@ const askScanner = async (
 				'Authorization': `Bearer ${accessToken}`
 			},
 			body: JSON.stringify({ encrypted_body: encryptedBody }),
-			redirect: 'error'
+			redirect: 'error',
+			signal
 		});
 	} catch (error) {
 		return {
@@ -345,6 +351,9 @@ const AI_VERDICTS = [
 ] as const;
 type AiVerdict = (typeof AI_VERDICTS)[number];
 
+/** A verdict is a stored answer; one that takes longer is not coming. */
+const VERDICT_TIMEOUT_MS = 15_000;
+
 /** `null` whenever the verdict cannot be read: the caller fails closed. */
 const fetchAiVerdict = async (
 	contentUrl: string | undefined
@@ -358,12 +367,16 @@ const fetchAiVerdict = async (
 	if ('reason' in session) {
 		return null;
 	}
+	// Covers the answer's body too: it can stall as well.
+	const controller = new AbortController();
+	const deadline = setTimeout(() => controller.abort(), VERDICT_TIMEOUT_MS);
 	try {
 		const response = await fetch(
 			`${base}/${encodeURIComponent(mxc.serverName)}/${encodeURIComponent(mxc.mediaId)}`,
 			{
 				headers: { Authorization: `Bearer ${session.accessToken}` },
-				redirect: 'error'
+				redirect: 'error',
+				signal: controller.signal
 			}
 		);
 		if (!response.ok) {
@@ -373,6 +386,42 @@ const fetchAiVerdict = async (
 		return AI_VERDICTS.includes(verdict) ? verdict : null;
 	} catch {
 		return null;
+	} finally {
+		clearTimeout(deadline);
+	}
+};
+
+/** Longer than the scanner route itself waits for the AI (120 s). */
+const AI_SCAN_TIMEOUT_MS = 130_000;
+
+/** `askScanner`, given up after the deadline or once `signal` aborts. */
+const askAiScanner = async (
+	base: string,
+	encryptedFile: MatrixEncryptedFile,
+	signal?: AbortSignal
+): Promise<ScannerAnswer> => {
+	const controller = new AbortController();
+	const stop = () => controller.abort();
+	const stopped = new Promise<ScannerAnswer>((resolve) => {
+		controller.signal.addEventListener('abort', () =>
+			resolve({ kind: 'failed', reason: 'scan-stopped' })
+		);
+	});
+	if (signal?.aborted) stop();
+	signal?.addEventListener('abort', stop);
+	const deadline = setTimeout(() => {
+		// A key request that stalled must not hold up the next attempt too.
+		publicKeyRequests.delete(base);
+		stop();
+	}, AI_SCAN_TIMEOUT_MS);
+	try {
+		return await Promise.race([
+			askScanner(base, encryptedFile, controller.signal),
+			stopped
+		]);
+	} finally {
+		clearTimeout(deadline);
+		signal?.removeEventListener('abort', stop);
 	}
 };
 
@@ -381,15 +430,17 @@ const fetchAiVerdict = async (
  * whose Träger switched the check on for the chat type; the recipient's
  * client decides that. With the path not deployed the picture stays withheld
  * — never routed through the virus-only scanner behind the person's back.
+ * Aborting `signal` keeps a file that was not sent yet from being sent.
  */
 export const downloadAiScannedEncryptedMedia = async (
-	encryptedFile: MatrixEncryptedFile
+	encryptedFile: MatrixEncryptedFile,
+	signal?: AbortSignal
 ): Promise<MediaAiScanOutcome> => {
 	const base = trimBase(getMediaScannerAiUrl());
 	if (!base) {
 		return { state: 'unreachable', reason: 'no-ai-scanner-configured' };
 	}
-	const answer = await askScanner(base, encryptedFile);
+	const answer = await askAiScanner(base, encryptedFile, signal);
 	if (answer.kind === 'released') {
 		return { state: 'safe', data: answer.data };
 	}

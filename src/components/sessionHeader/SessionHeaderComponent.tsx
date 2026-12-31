@@ -191,6 +191,8 @@ export interface SessionHeaderProps {
 	onSwitchTeamChatOn?: () => void;
 	onSwitchTeamChatOff?: () => Promise<void> | void;
 	teamChatToggling?: 'on' | 'off' | null;
+	/** #2976: the case's side rooms this viewer writes in, for their consents. */
+	sideRoomIds?: { supervision?: string; team?: string };
 	/**
 	 * FE#2491: the team chat of this enquiry is on — the header carries the
 	 * "Team-Chat" chip, as it carries the supervisors while supervised.
@@ -1496,6 +1498,7 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 					onSwitchTeamChatOn={props.onSwitchTeamChatOn}
 					onSwitchTeamChatOff={props.onSwitchTeamChatOff}
 					teamChatToggling={props.teamChatToggling}
+					sideRoomIds={props.sideRoomIds}
 					onCreateAppointment={openCreateAppointment}
 					onSendNewLink={sendNewLink}
 					isAskerInfoAvailable={showAskerProfile}

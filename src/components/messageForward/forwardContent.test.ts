@@ -140,9 +140,40 @@ describe('readForwardOriginEventId', () => {
 	});
 
 	it.each([
-		'$abc',
-		'$abc:example.org'
-	])('reads the id %s', (eventId) => {
+		null,
+		{ senderName: '', ts: 1_700_000_000_000 },
+		{ senderName: 'Kim', ts: 1 }
+	])(
+		'keeps an unknown origin unknown when the copy is forwarded again %#',
+		(marker) => {
+			const copy = {
+				msgtype: 'm.image',
+				[FORWARD_CONTENT_KEY]: marker as any
+			};
+			const again = buildForwardedContent(copy, {
+				...origin,
+				eventId: '$copy'
+			});
+			expect(readForwardOriginEventId(again)).toBeNull();
+		}
+	);
+
+	it('keeps the first id when only the name cannot be shown', () => {
+		const again = buildForwardedContent(
+			{
+				msgtype: 'm.image',
+				[FORWARD_CONTENT_KEY]: {
+					senderName: '',
+					ts: 1,
+					eventId: '$first'
+				}
+			},
+			{ ...origin, eventId: '$copy' }
+		);
+		expect(readForwardOriginEventId(again)).toBe('$first');
+	});
+
+	it.each(['$abc', '$abc:example.org'])('reads the id %s', (eventId) => {
 		expect(
 			readForwardOriginEventId({
 				[FORWARD_CONTENT_KEY]: { ...origin, eventId }
