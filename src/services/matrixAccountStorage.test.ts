@@ -122,6 +122,22 @@ describe('clearDeletedMatrixAccountStorage', () => {
 		]);
 	});
 
+	// #1096: a key the person could not see before logging out must survive.
+	it('keeps the recovery key on request, and still deletes the crypto stores', async () => {
+		const deleteDatabase = requestDatabaseDeletion('onsuccess');
+		vi.stubGlobal('indexedDB', { deleteDatabase });
+
+		await expect(
+			clearDeletedMatrixAccountStorage(
+				captureMatrixAccountForDeletion(),
+				{ keepRecoveryKey: true }
+			)
+		).resolves.toBe(true);
+
+		expect(state.clearRecoveryKey).not.toHaveBeenCalled();
+		expect(deleteDatabase).toHaveBeenCalledTimes(2);
+	});
+
 	it('clears the original session when its access token expires before the server replies', async () => {
 		const account = captureMatrixAccountForDeletion();
 		state.hasActiveAccessToken = false;

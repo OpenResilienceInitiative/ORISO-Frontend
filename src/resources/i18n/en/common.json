@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Save your recovery key before you log out",
+			"description": "This device holds the only copy of your recovery key. Logging out removes it from this device. Without it, you cannot read your earlier messages on a new device.",
+			"stay": "Stay signed in"
+		}
+	},
 	"personalDisplay": {
 		"title": "Display",
 		"viaSidebar": {

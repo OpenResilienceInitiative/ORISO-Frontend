@@ -13,6 +13,7 @@ import {
 	clearPendingRecoveryKey,
 	endRecoverySetup,
 	getPendingRecoveryKey,
+	loadOnlyCopyRecoveryKey,
 	loadPendingRecoveryKey,
 	markPendingRecoveryKeyPasswordProtected,
 	PASSWORD_PROTECTED_KEY_TTL_MS,
@@ -636,6 +637,24 @@ describe('pendingRecoveryKeyStore (silent key-backup setup)', () => {
 		reload();
 		expect(await loadPendingRecoveryKey(USER)).toBe(KEY);
 		clock.mockRestore();
+	});
+
+	// #1096: an explicit logout deletes the key unless this reports an only copy.
+	it('reports an only copy, and rejects while it cannot be read', async () => {
+		savePendingRecoveryKey('@only:x', 'ONLY COPY');
+		savePendingRecoveryKey('@copy:x', 'CONVENIENCE', {
+			protectedByPassword: true
+		});
+		await pendingRecoveryKeyPersisted();
+		resetPendingRecoveryKeyCacheForTests();
+
+		beforeRead.mockRejectedValueOnce(new Error('IndexedDB busy'));
+		await expect(loadOnlyCopyRecoveryKey('@only:x')).rejects.toThrow();
+		await expect(loadOnlyCopyRecoveryKey('@only:x')).resolves.toBe(
+			'ONLY COPY'
+		);
+		await expect(loadOnlyCopyRecoveryKey('@copy:x')).resolves.toBeNull();
+		await expect(loadOnlyCopyRecoveryKey('@none:x')).resolves.toBeNull();
 	});
 
 	it('drops password-protected copies on logout but keeps RECOVERY_KEY-mode keys', async () => {

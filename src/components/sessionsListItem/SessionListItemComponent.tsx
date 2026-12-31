@@ -165,7 +165,7 @@ import {
 import { getGroupChatInfoLink } from '../groupChat/groupChatInfoLink';
 import { internalGroupTag } from './internalGroupTag';
 import { directInvitationTooltip } from './directInvitationMark';
-import { logout } from '../logout/logout';
+import { logoutAndForgetDevice } from '../logout/logout';
 import { clearSelfLeave, markSelfLeave } from '../groupChat/selfLeaveGuard';
 import { mobileListView } from '../app/navigationHandler';
 import { LegalLinksContext } from '../../globalState/provider/LegalLinksProvider';
@@ -1375,7 +1375,7 @@ export const SessionListItemComponent = ({
 			mobileListView();
 			navigate(listPath + getSessionListTab());
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.LOGOUT) {
-			logout();
+			logoutAndForgetDevice();
 		} else if (buttonFunction === ARCHIVE_RUNNING_LIVE_CHAT) {
 			archiveCardSession();
 		} else if (buttonFunction === OVERLAY_FUNCTIONS.ARCHIVE) {

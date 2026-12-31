@@ -155,7 +155,9 @@ const deleteDiscoveredCryptoStores = async (
 };
 
 export const clearDeletedMatrixAccountStorage = async (
-	account: DeletedMatrixAccount
+	account: DeletedMatrixAccount,
+	// Explicit logout (#1096) keeps a recovery key it could not show first.
+	{ keepRecoveryKey = false }: { keepRecoveryKey?: boolean } = {}
 ): Promise<boolean> => {
 	const { subject, userId, deviceIds } = account;
 	if (!subject || !userId) return false;
@@ -209,7 +211,7 @@ export const clearDeletedMatrixAccountStorage = async (
 		})
 	);
 	const cleanup = [
-		clearDeletedAccountRecoveryKey(userId),
+		keepRecoveryKey || clearDeletedAccountRecoveryKey(userId),
 		clearStoredDraftKeys((entry) => entry.userId === userId).then(
 			() => true
 		),

@@ -1,4 +1,11 @@
 {
+	"logout": {
+		"recoveryKey": {
+			"title": "Ersatzschlüssel vor dem Abmelden speichern",
+			"description": "Auf diesem Gerät liegt die einzige Kopie Ihres Ersatzschlüssels. Beim Abmelden wird sie hier gelöscht. Ohne den Schlüssel können Sie Ihre früheren Nachrichten auf einem neuen Gerät nicht lesen.",
+			"stay": "Angemeldet bleiben"
+		}
+	},
 	"personalDisplay": {
 		"title": "Anzeige",
 		"viaSidebar": {
