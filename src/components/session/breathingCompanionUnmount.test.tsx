@@ -219,12 +219,18 @@ const askerUserData = {
 	dataPrivacyConfirmation: '2026-09-06T10:00:00Z'
 } as any;
 
+/* #2988: the in-chat name card only appears while nothing names the guest.
+   The legacy alias tests below switch to such a nameless guest. */
+const guest = { nameless: false };
+const currentAskerUserData = () =>
+	guest.nameless ? { ...askerUserData, userName: undefined } : askerUserData;
+
 const buildActiveSession = (status: number, sessionId = SESSION_ID) =>
 	({
 		rid: ROOM_ID,
 		isGroup: false,
 		isSession: true,
-		user: { username: 'anon_7' },
+		user: guest.nameless ? {} : { username: 'anon_7' },
 		consultant: { id: 'consultant-1', username: 'Beraterin' },
 		item: {
 			id: sessionId,
@@ -239,7 +245,7 @@ const buildActiveSession = (status: number, sessionId = SESSION_ID) =>
 
 const sessionElement = (
 	status: number,
-	userData = askerUserData,
+	userData = currentAskerUserData(),
 	path = '/',
 	sessionId = SESSION_ID,
 	agencyFeaturePolicy?: AgencyConversationPolicy
@@ -283,7 +289,7 @@ const sessionElement = (
 
 const renderSession = (
 	status: number,
-	userData = askerUserData,
+	userData = currentAskerUserData(),
 	path = '/',
 	agencyFeaturePolicy?: AgencyConversationPolicy
 ) =>
@@ -521,14 +527,18 @@ describe('SessionItemComponent — notification active-view lifecycle', () => {
 
 describe('legacy live-chat alias persistence', () => {
 	beforeEach(() => {
+		guest.nameless = true;
 		sessionStorage.clear();
 		aliasPolicy.featureDisplayNameEditable = true;
 		vi.clearAllMocks();
 	});
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		guest.nameless = false;
+	});
 	it('keeps account alias typing disabled while canonical agency capabilities are enabled', () => {
 		aliasPolicy.featureDisplayNameEditable = false;
-		renderSession(1, askerUserData, '/', {
+		renderSession(1, currentAskerUserData(), '/', {
 			agencyId: 101,
 			state: 'ready',
 			settings: canonicalAgencySettings()
@@ -609,7 +619,9 @@ describe('legacy live-chat alias persistence', () => {
 			);
 		};
 		saveAlias('Older A alias');
-		view.rerender(sessionElement(1, askerUserData, '/', SESSION_ID + 1));
+		view.rerender(
+			sessionElement(1, currentAskerUserData(), '/', SESSION_ID + 1)
+		);
 		saveAlias('B alias');
 		await waitFor(() =>
 			expect(

@@ -18,6 +18,8 @@ import { createSupervisionPeopleSource } from '../managePeople/supervisionPeople
 import { shareSupervisionHistory } from '../supervisionPanel/supervisionHistoryKeys';
 import { mobileListView } from '../app/navigationHandler';
 import { stripChannelParams } from '../../utils/channelRoute';
+import { settledGuestName } from '../session/guestNameGate';
+import { readConfirmedEntryName } from '../anonymousChat/entryRoom/entryRoomIdentity';
 import { finishLiveChat } from '../session/finishLiveChat';
 import {
 	enterRunningLiveChat,
@@ -83,6 +85,7 @@ import { logoutAndForgetDevice } from '../logout/logout';
 import { appConfig } from '../../utils/appConfig';
 import { isMatrixRoom } from '../../utils/matrixRoomUtils';
 import {
+	pickPersonName,
 	resolvePersonName,
 	resolveAssignedAskerDisplayName
 } from '../../utils/anonymousChatDisplayName';
@@ -781,30 +784,18 @@ export const SessionHeaderComponent = (props: SessionHeaderProps) => {
 	}, [openSessionFinished, openSessionId]);
 
 	/* The guest's own name, for their place among the room's participants. */
-	const ownGuestName = (() => {
-		if (!isAnonymousAsker) return null;
-		const sessionAlias = resolveAssignedAskerDisplayName(
-			activeSession.user
-		);
-		if (sessionAlias) return sessionAlias;
-		let storedPseudonym: string | null = null;
-		try {
-			storedPseudonym =
-				sessionStorage.getItem(
-					`anonymous-pseudonym-name-${activeSession.item.id}`
-				) || null;
-		} catch {
-			storedPseudonym = null;
-		}
-		return (
-			resolveAssignedAskerDisplayName({
-				displayName: storedPseudonym || undefined
-			}) ||
-			resolvePersonName({
-				username: activeSession.user?.username || userData?.userName
+	const ownGuestName = isAnonymousAsker
+		? settledGuestName({
+				serverAlias: resolveAssignedAskerDisplayName(
+					activeSession.user
+				),
+				entryName: readConfirmedEntryName(activeSession.item.id),
+				login: pickPersonName([
+					activeSession.user?.username,
+					userData?.userName
+				])
 			})
-		);
-	})();
+		: null;
 
 	const headerContactName = (() => {
 		/* ORISO-UserService#1486: the guest's temporary account is gone. */
