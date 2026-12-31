@@ -22,7 +22,7 @@ import { pickIconColor, type Avatar, type Pseudonym } from './engine';
 import { LANGUAGE_DATA } from './data';
 import { slugifyNameFragment } from '../askerName';
 
-import { avatarFilesOfSet } from '../avatarSets';
+import { avatarFilesOfSet, drawableGeometryFiles } from '../avatarSets';
 
 /** A word as the User-ID writes it; "cœur" → "coeur" (NFD keeps œ whole). */
 const idSlugOf = (word: string): string =>
@@ -371,15 +371,22 @@ const pick = <T>(items: readonly T[]): T => items[randomInt(items.length)];
 const capitalise = (value: string): string =>
 	value.charAt(0).toLocaleUpperCase() + value.slice(1);
 
-/** Drawings of a shape, e.g. circle → circle-1, circle-2, circle-3. */
-export const geometryFilesOfFigure = (stem: string): string[] =>
-	avatarFilesOfSet('geometry').filter((file) =>
-		new RegExp(`^geometry-${stem}-\\d+\\.svg$`).test(file)
-	);
-
 /** The stem of a geometry drawing, e.g. `geometry-half-circle-2.svg` → `half-circle`. */
 export const figureStemOfFile = (file: string): string | undefined =>
 	/^geometry-(.+)-\d+\.svg$/.exec(file)?.[1];
+
+/**
+ * Every drawing of a shape, e.g. circle → circle-1, circle-2, circle-3: for
+ * showing a name, so it includes a shape that is no longer offered.
+ */
+export const geometryFilesOfFigure = (stem: string): string[] =>
+	drawableGeometryFiles().filter((file) => figureStemOfFile(file) === stem);
+
+/** The drawings of a shape a person can get or pick; none for the triangle. */
+export const offeredFilesOfFigure = (stem: string): string[] =>
+	avatarFilesOfSet('geometry').filter(
+		(file) => figureStemOfFile(file) === stem
+	);
 
 /** The colours of a geometry picture: the named colour and its legible ink. */
 export const geometryAvatarColours = (
@@ -430,7 +437,7 @@ export const geometryPseudonym = (
 	const drawing =
 		file && figureStemOfFile(file) === figureOf.stem
 			? file
-			: pick(geometryFilesOfFigure(figureOf.stem));
+			: pick(offeredFilesOfFigure(figureOf.stem));
 	return {
 		displayName: displayNameOf(colour, figureOf, language, suffix),
 		avatar: { file: drawing, ...geometryAvatarColours(colour) },
@@ -443,18 +450,20 @@ export const geometryPseudonym = (
 
 /**
  * Colour + shape pairs never rolled for an advice seeker, because they read
- * as a symbol: the yellow star and the pink and purple triangles of the
- * Nazi camps, the red and blue cross (protected emblem, Blue Cross charity)
- * and the red star (review on ORISO-Frontend#3104). A person may still type
- * one; the generator never suggests it.
+ * as a symbol: the yellow star of the Nazi camps, the red and blue cross
+ * (protected emblem, Blue Cross charity) and the red star (review on
+ * ORISO-Frontend#3104), and the triangle in every colour, because coloured
+ * triangles were badges in the Nazi camps (product owner, 30 Dec 2026). A
+ * person may still type one; the generator never suggests it. The triangle
+ * stays in `GEOMETRY_FIGURES` so that existing names are still read. The
+ * UserService builds its list of accepted names from this set.
  */
-const DENIED_GEOMETRY_PAIRS: ReadonlySet<string> = new Set([
+export const DENIED_GEOMETRY_PAIRS: ReadonlySet<string> = new Set([
 	'yellow+star',
 	'red+star',
-	'pink+triangle',
-	'purple+triangle',
 	'red+cross',
-	'blue+cross'
+	'blue+cross',
+	...GEOMETRY_COLOURS.map((colour) => `${colour.key}+triangle`)
 ]);
 
 /** A fresh geometry identity in the given language, never a symbol pair. */
