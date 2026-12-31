@@ -154,6 +154,56 @@ describe('downloadAiScannedEncryptedMedia (#2976)', () => {
 		).toBe(false);
 	});
 
+	it('sends nothing when the picture is no longer wanted once the key arrives', async () => {
+		const { file } = await approvedAttachment();
+		let answerKey: (response: Response) => void = () => {};
+		route({
+			[`${AI_BASE}/public_key`]: () =>
+				new Promise<Response>((resolve) => {
+					answerKey = resolve;
+				}),
+			[`${AI_BASE}/download_encrypted`]: notClean
+		});
+		const { downloadAiScannedEncryptedMedia } = await importModule();
+		const view = new AbortController();
+
+		const outcome = downloadAiScannedEncryptedMedia(file, view.signal);
+		view.abort();
+		answerKey(publicKey('ai-key'));
+
+		expect(await outcome).toMatchObject({ state: 'unreachable' });
+		// Let the request go as far as it would.
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+			`${AI_BASE}/public_key`
+		]);
+	});
+
+	it('is unreachable, not checking forever, when the scanner stalls', async () => {
+		const { file } = await approvedAttachment();
+		let asked: () => void = () => {};
+		const downloadAsked = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		route({
+			[`${AI_BASE}/public_key`]: () => publicKey('ai-key'),
+			[`${AI_BASE}/download_encrypted`]: () => {
+				asked();
+				return new Promise<Response>(() => {});
+			}
+		});
+		const { downloadAiScannedEncryptedMedia } = await importModule();
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			const outcome = downloadAiScannedEncryptedMedia(file);
+			await downloadAsked;
+			await vi.advanceTimersByTimeAsync(130_000);
+			expect(await outcome).toMatchObject({ state: 'unreachable' });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('fails closed as unreachable when the AI path is not deployed', async () => {
 		getMediaScannerAiUrl.mockReturnValue('');
 		const { file } = await approvedAttachment();

@@ -47,8 +47,8 @@ vi.mock('../../services/mediaContentScanner', () => ({
 	isMediaImageCheckEnabled: () => false,
 	downloadScannedEncryptedMedia: (file: unknown) =>
 		downloadScannedEncryptedMedia(file),
-	downloadAiScannedEncryptedMedia: (file: unknown) =>
-		downloadAiScannedEncryptedMedia(file),
+	downloadAiScannedEncryptedMedia: (file: unknown, signal?: AbortSignal) =>
+		downloadAiScannedEncryptedMedia(file, signal),
 	downloadOwnRiskEncryptedMedia: (file: unknown) =>
 		downloadOwnRiskEncryptedMedia(file),
 	isOwnRiskDownloadAvailable: () => isOwnRiskDownloadAvailable()
@@ -145,7 +145,8 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		await waitFor(() =>
 			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledWith(
-				encryptedFile
+				encryptedFile,
+				expect.any(AbortSignal)
 			)
 		);
 		expect(downloadScannedEncryptedMedia).not.toHaveBeenCalled();
@@ -735,6 +736,29 @@ describe('MessageAttachment with the AI image check on (#2976)', () => {
 
 		expect(downloadAiScannedEncryptedMedia).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull();
+	});
+
+	it('calls the AI request off once the picture may no longer go there', async () => {
+		downloadAiScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+		downloadScannedEncryptedMedia.mockReturnValue(new Promise(() => {}));
+		const view = renderAttachment({
+			aiImageCheckActive: true,
+			aiImageCheckConsent: 'given'
+		});
+		await waitFor(() =>
+			expect(downloadAiScannedEncryptedMedia).toHaveBeenCalled()
+		);
+		const [, signal] = downloadAiScannedEncryptedMedia.mock.calls[0];
+		expect(signal.aborted).toBe(false);
+
+		view.rerender(
+			attachmentUi({
+				aiImageCheckActive: true,
+				aiImageCheckConsent: 'missing'
+			})
+		);
+
+		expect(signal.aborted).toBe(true);
 	});
 
 	it('drops an own-risk download that finishes after "check again" said not safe', async () => {

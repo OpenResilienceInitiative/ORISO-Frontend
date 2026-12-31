@@ -1,6 +1,7 @@
 // @vitest-environment oriso-jsdom
 import * as React from 'react';
 import {
+	act,
 	cleanup,
 	fireEvent,
 	render,
@@ -40,9 +41,15 @@ const answer = (consented: boolean) => ({
 	revokedAt: consented ? null : '2026-12-21T10:00:00Z'
 });
 
-const Harness = ({ active }: { active: boolean }) => {
+const Harness = ({
+	active,
+	roomId = '!room'
+}: {
+	active: boolean;
+	roomId?: string;
+}) => {
 	const entry = useAiImageConsentsMenuEntry([
-		{ roomId: '!room', active, label: 'main', isMain: true }
+		{ roomId, active, label: 'main', isMain: true }
 	]);
 	return (
 		<>
@@ -121,6 +128,51 @@ describe('"Einwilligungen" in the session menu (#2976)', () => {
 			expect(apiRevokeMediaAiConsent).toHaveBeenCalledWith('!room')
 		);
 		expect(apiGiveMediaAiConsent).not.toHaveBeenCalled();
+	});
+
+	it('closes when another conversation opens', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(true));
+		const view = render(<Harness active />);
+		fireEvent.click(screen.getByText('aiImageConsent.menu'));
+		await screen.findByRole('switch');
+
+		view.rerender(<Harness active roomId="!other" />);
+
+		expect(screen.queryByRole('switch')).toBeNull();
+		expect(apiGetMediaAiConsent).not.toHaveBeenCalledWith('!other');
+	});
+
+	it('shows a withdrawal at once and offers to repeat one that failed', async () => {
+		apiGetMediaAiConsent.mockResolvedValue(answer(true));
+		let fail: (error: Error) => void = () => {};
+		apiRevokeMediaAiConsent.mockReturnValueOnce(
+			new Promise((_, reject) => {
+				fail = reject;
+			})
+		);
+		render(<Harness active />);
+		fireEvent.click(screen.getByText('aiImageConsent.menu'));
+		const toggle = await screen.findByRole<HTMLInputElement>('switch');
+		await waitFor(() => expect(toggle.checked).toBe(true));
+
+		fireEvent.click(toggle);
+		// The gate already asks again, so the row must not say "given".
+		await waitFor(() => expect(toggle.checked).toBe(false));
+		expect(
+			screen.queryByText('aiImageConsent.consents.givenOn')
+		).toBeNull();
+
+		await act(async () => fail(new Error('offline')));
+		expect(toggle.checked).toBe(false);
+		expect(toggle.disabled).toBe(true);
+
+		apiRevokeMediaAiConsent.mockResolvedValue(answer(false));
+		fireEvent.click(
+			screen.getByRole('button', { name: 'message.submit.retry' })
+		);
+		await screen.findByText('aiImageConsent.consents.revokedOn');
+		expect(apiRevokeMediaAiConsent).toHaveBeenCalledTimes(2);
+		expect(toggle.disabled).toBe(false);
 	});
 
 	it('gives the consent from the switch', async () => {

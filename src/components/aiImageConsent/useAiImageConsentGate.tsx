@@ -12,16 +12,22 @@ import { useAiImageConsentRequest } from './useAiImageConsentRequest';
  */
 export const useAiImageConsentGate = (
 	roomId: string | undefined,
-	active: boolean
+	active: boolean,
+	/** What the composer holds: another chat, thread or file ends the wait. */
+	{
+		destination = '',
+		file
+	}: { destination?: string; file?: File | null } = {}
 ) => {
 	const { t: translate } = useTranslation();
 	const { request, dialog } = useAiImageConsentRequest(
-		`${roomId ?? ''}|${active}`
+		`${roomId ?? ''}|${active}|${destination}`,
+		file
 	);
 
 	const gate = useCallback(
-		(file: File | null | undefined, proceed: () => void) => {
-			if (!active || !file?.type?.startsWith('image/')) return false;
+		(sent: File | null | undefined, proceed: () => void) => {
+			if (!active || !sent?.type?.startsWith('image/')) return false;
 			if (!roomId) {
 				// No room, no consent to look up: the picture stays here.
 				showAiImageConsentError(translate);

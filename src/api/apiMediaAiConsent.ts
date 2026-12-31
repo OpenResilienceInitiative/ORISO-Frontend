@@ -6,7 +6,12 @@
  * Hand-written on purpose: the endpoint is newer than `src/generated`.
  */
 import { endpoints } from '../resources/scripts/endpoints';
-import { fetchData, FETCH_METHODS, FETCH_SUCCESS } from './fetchData';
+import {
+	fetchData,
+	FETCH_ERRORS,
+	FETCH_METHODS,
+	FETCH_SUCCESS
+} from './fetchData';
 
 export interface MediaAiConsent {
 	roomId: string;
@@ -54,11 +59,17 @@ const readBody = async (
 	return null;
 };
 
+/**
+ * The caller reports a failure in the chat; no jump to the error page.
+ * A function: `fetchData` reaches this module again through `logout`.
+ */
+const stayHere = () => [FETCH_ERRORS.CATCH_ALL_EXCEPT_UNAUTHORIZED];
+
 export const apiGetMediaAiConsent = (roomId: string): Promise<MediaAiConsent> =>
 	fetchData({
 		url: roomQuery(roomId),
 		method: FETCH_METHODS.GET,
-		responseHandling: [FETCH_SUCCESS.CONTENT]
+		responseHandling: [FETCH_SUCCESS.CONTENT, ...stayHere()]
 	}).then((response) => normalize(roomId, response));
 
 export const apiGiveMediaAiConsent = async (
@@ -68,7 +79,8 @@ export const apiGiveMediaAiConsent = async (
 		await fetchData({
 			url: endpoints.mediaAiConsent,
 			method: FETCH_METHODS.PUT,
-			bodyData: JSON.stringify({ roomId })
+			bodyData: JSON.stringify({ roomId }),
+			responseHandling: stayHere()
 		})
 	);
 	// A success without a body is still the stored "yes".
@@ -84,7 +96,8 @@ export const apiRevokeMediaAiConsent = async (
 	const body = await readBody(
 		await fetchData({
 			url: roomQuery(roomId),
-			method: FETCH_METHODS.DELETE
+			method: FETCH_METHODS.DELETE,
+			responseHandling: stayHere()
 		})
 	);
 	return { ...normalize(roomId, body), consented: false };

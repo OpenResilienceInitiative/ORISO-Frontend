@@ -30,7 +30,10 @@ const RoomConsentRow = ({
 }) => {
 	const { t: translate } = useTranslation();
 	const [busy, setBusy] = useState(false);
-	const { consent, status, retry } = useMediaAiConsent(roomId, true);
+	const { consent, status, withdrawalFailed, retry } = useMediaAiConsent(
+		roomId,
+		true
+	);
 
 	const change = useCallback(
 		(consented: boolean) => {
@@ -48,7 +51,8 @@ const RoomConsentRow = ({
 			consent={consent}
 			status={status}
 			busy={busy}
-			onRetry={retry}
+			withdrawalFailed={withdrawalFailed && !busy}
+			onRetry={withdrawalFailed ? () => change(false) : retry}
 			onChange={change}
 		/>
 	);
@@ -61,16 +65,18 @@ const RoomConsentRow = ({
  * row next to the chat with the client.
  */
 export const useAiImageConsentsMenuEntry = (rooms: AiImageConsentsRoom[]) => {
-	const [open, setOpen] = useState(false);
+	// Opened for one conversation: it does not go on to the next one.
+	const conversation = rooms.find(({ isMain }) => isMain)?.roomId ?? '';
+	const [openFor, setOpenFor] = useState<string | null>(null);
 	const shown = rooms.filter(({ active, roomId }) => active && roomId);
 	const available = shown.length > 0;
 
 	return {
 		available,
-		openDialog: () => setOpen(true),
+		openDialog: () => setOpenFor(conversation),
 		dialog:
-			available && open ? (
-				<AiImageConsentsDialog open onClose={() => setOpen(false)}>
+			available && openFor === conversation ? (
+				<AiImageConsentsDialog open onClose={() => setOpenFor(null)}>
 					{shown.map(({ roomId, label, isMain }) => (
 						<RoomConsentRow
 							key={roomId}

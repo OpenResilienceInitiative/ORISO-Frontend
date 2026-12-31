@@ -69,6 +69,17 @@ describe('media AI consent API (#2976)', () => {
 		expect(request.init.headers['X-CSRF-TOKEN']).toBeTruthy();
 	});
 
+	it.each([
+		['reading', apiGetMediaAiConsent],
+		['giving', apiGiveMediaAiConsent],
+		['withdrawing', apiRevokeMediaAiConsent]
+	])('stays in the chat when %s fails', async (_, call) => {
+		stub(() => new Response(null, { status: 500 }));
+
+		// Any other error here comes from the way to the error page.
+		await expect(call(ROOM)).rejects.toThrow('CATCH_ALL');
+	});
+
 	it('reads anything that is not an explicit yes as no consent', async () => {
 		stub(() => json({ roomId: ROOM, consented: 'yes' }));
 

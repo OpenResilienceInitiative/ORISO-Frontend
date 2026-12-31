@@ -185,6 +185,13 @@ export const buildForwardedContent = (
 	forwarded['m.mentions'] = {};
 	// The first origin stays whole: one without an event id gets none here, or
 	// the person who passed it on would count as the one who sent it (#2976).
-	forwarded[FORWARD_CONTENT_KEY] = readForwardOrigin(content) ?? origin;
+	// That also holds for a marker whose name or time cannot be shown.
+	const first = readForwardOriginEventId(content);
+	const { eventId, ...shown } = readForwardOrigin(content) ?? origin;
+	const firstId = first === undefined ? eventId : first;
+	forwarded[FORWARD_CONTENT_KEY] = {
+		...shown,
+		...(firstId && { eventId: firstId })
+	};
 	return forwarded;
 };

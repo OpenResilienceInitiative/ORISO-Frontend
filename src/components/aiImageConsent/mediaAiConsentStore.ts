@@ -25,9 +25,11 @@ const versions = new Map<string, number>();
 /** Counts logouts: an answer asked for before belongs to someone else. */
 let login = 0;
 
+const notify = () => listeners.forEach((listener) => listener());
+
 const publish = (consent: MediaAiConsent) => {
 	consents.set(consent.roomId, consent);
-	listeners.forEach((listener) => listener());
+	notify();
 	return consent;
 };
 
@@ -91,8 +93,10 @@ const change = (
 		.finally(() => {
 			if (changes.get(roomId) === changed) changes.delete(roomId);
 			forgetSenderAiConsents(roomId);
+			notify();
 		});
 	changes.set(roomId, changed);
+	notify();
 	return changed;
 };
 
@@ -102,6 +106,7 @@ export const giveMediaAiConsent = (roomId: string) => {
 	return given.then((consent) => {
 		// Unless it was taken back again while this was being stored.
 		if (versions.get(roomId) === version) withdrawn.delete(roomId);
+		notify();
 		return consent;
 	});
 };
@@ -128,7 +133,7 @@ export const forgetMediaAiConsents = () => {
 	withdrawn.clear();
 	versions.clear();
 	forgetSenderAiConsents();
-	listeners.forEach((listener) => listener());
+	notify();
 };
 
 export type MediaAiConsentStatus = 'loading' | 'ready' | 'error';
@@ -136,13 +141,16 @@ export type MediaAiConsentStatus = 'loading' | 'ready' | 'error';
 export interface MediaAiConsentState {
 	consent: MediaAiConsent | undefined;
 	status: MediaAiConsentStatus;
+	/** Taken back here, but the server did not store that. */
+	withdrawalFailed: boolean;
 	/** Asks the server again after an `error`. */
 	retry: () => void;
 }
 
 /**
  * The consent for one room, loaded when `enabled`. `error` when the server
- * could not be asked; the caller then treats it as "not given".
+ * could not be asked; the caller then treats it as "not given". A consent that
+ * was taken back is shown as not given from that moment, as the gate treats it.
  */
 export const useMediaAiConsent = (
 	roomId: string | undefined,
@@ -150,6 +158,16 @@ export const useMediaAiConsent = (
 ): MediaAiConsentState => {
 	const consent = useSyncExternalStore(subscribeMediaAiConsents, () =>
 		getCachedMediaAiConsent(roomId)
+	);
+	const isWithdrawn = useSyncExternalStore(subscribeMediaAiConsents, () =>
+		Boolean(
+			roomId &&
+				consents.get(roomId)?.consented &&
+				!isMediaAiConsentGiven(roomId)
+		)
+	);
+	const isChanging = useSyncExternalStore(subscribeMediaAiConsents, () =>
+		Boolean(roomId && changes.has(roomId))
 	);
 	const [failedRoom, setFailedRoom] = useState<string | null>(null);
 	useEffect(() => {
@@ -164,7 +182,11 @@ export const useMediaAiConsent = (
 	}, [consent, enabled, failedRoom, roomId]);
 	const retry = useCallback(() => setFailedRoom(null), []);
 	return {
-		consent,
+		consent:
+			consent && isWithdrawn
+				? { ...consent, consented: false, consentedAt: null }
+				: consent,
+		withdrawalFailed: isWithdrawn && !isChanging,
 		retry,
 		status: consent ? 'ready' : failedRoom === roomId ? 'error' : 'loading'
 	};

@@ -15,7 +15,9 @@ export interface AiImageConsentRowProps {
 	status: MediaAiConsentStatus;
 	/** A change is being stored; the switch waits. */
 	busy?: boolean;
-	/** Reads the consent again after `status` "error". */
+	/** Taken back, but not stored: `onRetry` tries that again. */
+	withdrawalFailed?: boolean;
+	/** Tries again what failed: reading or withdrawing the consent. */
 	onRetry?: () => void;
 	onChange: (consented: boolean) => void;
 }
@@ -26,6 +28,7 @@ export const AiImageConsentRow = ({
 	consent,
 	status,
 	busy = false,
+	withdrawalFailed = false,
 	onRetry,
 	onChange
 }: AiImageConsentRowProps) => {
@@ -41,17 +44,19 @@ export const AiImageConsentRow = ({
 			? translate('aiImageConsent.consents.loading')
 			: status === 'error'
 				? translate('aiImageConsent.consents.loadFailed')
-				: consent?.consented
-					? consent.consentedAt
-						? translate('aiImageConsent.consents.givenOn', {
-								date: formatDate(consent.consentedAt)
-							})
-						: translate('aiImageConsent.consents.given')
-					: consent?.revokedAt
-						? translate('aiImageConsent.consents.revokedOn', {
-								date: formatDate(consent.revokedAt)
-							})
-						: translate('aiImageConsent.consents.notGiven');
+				: withdrawalFailed
+					? `${translate('aiImageConsent.error.title')}. ${translate('aiImageConsent.error.text')}`
+					: consent?.consented
+						? consent.consentedAt
+							? translate('aiImageConsent.consents.givenOn', {
+									date: formatDate(consent.consentedAt)
+								})
+							: translate('aiImageConsent.consents.given')
+						: consent?.revokedAt
+							? translate('aiImageConsent.consents.revokedOn', {
+									date: formatDate(consent.revokedAt)
+								})
+							: translate('aiImageConsent.consents.notGiven');
 	const title = [translate('aiImageConsent.consents.aiImageCheck'), label]
 		.filter(Boolean)
 		.join(' – ');
@@ -62,7 +67,7 @@ export const AiImageConsentRow = ({
 				<output className="aiImageConsent__rowState">
 					{stateText}
 				</output>
-				{status === 'error' && onRetry && (
+				{(status === 'error' || withdrawalFailed) && onRetry && (
 					<Button
 						item={{
 							type: BUTTON_TYPES.LINK_INLINE,
@@ -76,7 +81,7 @@ export const AiImageConsentRow = ({
 				checked={Boolean(consent?.consented)}
 				// Not known is not "not given": the switch must not offer to
 				// give a consent that may be there already.
-				disabled={busy || status !== 'ready'}
+				disabled={busy || withdrawalFailed || status !== 'ready'}
 				aria-label={title}
 				onChange={(checked) => onChange(checked)}
 			/>

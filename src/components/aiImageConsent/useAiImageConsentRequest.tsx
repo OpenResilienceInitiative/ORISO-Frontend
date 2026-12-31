@@ -28,10 +28,10 @@ interface ConsentRequest {
  * #2976: asks for the consent to the AI image check for one or several rooms
  * before a picture goes there. `request` returns `false` when nothing has to
  * be asked. Otherwise `proceed` runs once every consent is stored — or never,
- * when the person cancels, storing fails, or `scope` (the open room) changes
- * meanwhile: a late answer must not send what now waits in another room.
+ * when the person cancels, storing fails, or `scope` (the open room) or the
+ * `file` changes meanwhile: a late answer must not send what now waits there.
  */
-export const useAiImageConsentRequest = (scope: string) => {
+export const useAiImageConsentRequest = (scope: string, file?: File | null) => {
 	const { t: translate } = useTranslation();
 	const [missing, setMissing] = useState<AiImageConsentRoom[]>([]);
 	const [busy, setBusy] = useState(false);
@@ -61,7 +61,7 @@ export const useAiImageConsentRequest = (scope: string) => {
 	useEffect(() => {
 		cancelRef.current = cancel;
 	}, [cancel]);
-	useEffect(() => () => cancelRef.current(), [scope]);
+	useEffect(() => () => cancelRef.current(), [scope, file]);
 
 	const request = useCallback(
 		(rooms: AiImageConsentRoom[], proceed: () => void) => {

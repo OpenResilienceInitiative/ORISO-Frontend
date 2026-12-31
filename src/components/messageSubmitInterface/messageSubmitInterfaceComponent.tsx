@@ -3010,7 +3010,8 @@ export const MessageSubmitInterfaceComponent = ({
 		// Without a supervision room the send itself stops, before any upload.
 		hasUploadFunctionality &&
 			aiImageScan.state !== 'off' &&
-			!pictureRouting.abort
+			!pictureRouting.abort,
+		{ destination: composerDestinationKey, file: attachmentSelected }
 	);
 	useEffect(() => {
 		aiImageConsentGateRef.current = aiImageConsentGate.gate;

@@ -387,6 +387,33 @@ describe('AI image check consent before the first picture (#2976)', () => {
 		}
 	);
 
+	it.each(['another thread opens', 'the picture is replaced'])(
+		'sends nothing when %s while the consent is read',
+		async (change) => {
+			let answer: (value: ReturnType<typeof consent>) => void = () => {};
+			vi.mocked(apiGetMediaAiConsent).mockReturnValue(
+				new Promise((resolve) => {
+					answer = resolve;
+				})
+			);
+			const view = render(<Composer threadRootId="$one" />);
+			await pickFile(view.container, picture());
+			await clickSend();
+			expect(apiGetMediaAiConsent).toHaveBeenCalled();
+
+			if (change === 'another thread opens') {
+				await act(async () =>
+					view.rerender(<Composer threadRootId="$two" />)
+				);
+			} else {
+				await act(async () => mocks.dropFiles([picture()]));
+			}
+			await act(async () => answer(consent(true)));
+
+			expect(sendMock()).not.toHaveBeenCalled();
+		}
+	);
+
 	it('uploads and asks nothing for a supervisor without a supervision room', async () => {
 		mocks.tenantSettings = {
 			featureMediaAiScanEnabled: true,
