@@ -125,8 +125,11 @@ type RustCryptoInternals = {
 	};
 };
 
-const internalsOf = (client: MatrixClient) =>
-	client.getCrypto?.() as unknown as RustCryptoInternals | undefined;
+const internalsOf = (client: MatrixClient) => {
+	const crypto: unknown = client.getCrypto?.();
+	// SAFETY: every field is optional and is checked before it is used.
+	return crypto as RustCryptoInternals | undefined;
+};
 
 const KEY_UPLOAD_DELAY_MS = 1_000;
 
