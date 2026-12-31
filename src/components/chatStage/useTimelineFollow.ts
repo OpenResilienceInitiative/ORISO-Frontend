@@ -13,6 +13,7 @@
  * the end back down — plus once more 400 ms later without asking — which
  * made a two-finger swipe snap back (2026-12-04, Staging).
  */
+import { passageJumpRemainingMs } from '../selectionReply/passageRange';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import {
@@ -217,7 +218,15 @@ export const useTimelineFollow = (
 				previousHeight = node.scrollHeight;
 			});
 		};
+		let later = 0;
 		const onLayout = () => {
+			// A running quote jump must not be pinned away (#2380).
+			window.clearTimeout(later);
+			const wait = passageJumpRemainingMs();
+			if (wait > 0) {
+				later = window.setTimeout(onLayout, wait);
+				return;
+			}
 			keepAtEnd();
 			forgetGrowthNextFrame();
 		};

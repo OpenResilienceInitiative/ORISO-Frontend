@@ -264,6 +264,17 @@ export const THREAD_HIGHLIGHT = 'oriso-selection-reply-thread';
 const JUMP_TARGET_CLASS = 'messageItem__message--jumpTarget';
 export const JUMP_HOLD_MS = 2400;
 
+let jumpHoldUntil = 0;
+
+/**
+ * How long a quote jump still has to run, in ms. Timelines that keep a
+ * reader at the newest message on a resize wait this out: the smooth scroll
+ * has hardly left the bottom when the focus ring shrinks the timeline, and
+ * pinning then cancelled the jump (#2380).
+ */
+export const passageJumpRemainingMs = (): number =>
+	Math.max(0, jumpHoldUntil - Date.now());
+
 /**
  * Brings the quoted passage back into view: scrolls its message to the
  * middle, paints the passage and rings the bubble for a moment, and moves
@@ -280,6 +291,7 @@ export const jumpToPassage = (
 	if (!bubble) {
 		return () => {};
 	}
+	jumpHoldUntil = Date.now() + JUMP_HOLD_MS;
 	const reduceMotion =
 		typeof window.matchMedia === 'function' &&
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches;
