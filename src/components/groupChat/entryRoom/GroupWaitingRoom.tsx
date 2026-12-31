@@ -330,7 +330,7 @@ export const GroupWaitingRoom = ({
 				);
 	const joinLabel = primaryLabel ?? tr('join', 'Beitreten');
 	const backToRoom = useCallback(() => setView('room'), []);
-	usePanelHistory(view !== 'room', backToRoom);
+	usePanelHistory(!deleted && view !== 'room', backToRoom);
 	/* Back in the room, focus returns to the control that left it. */
 	const roomTrigger = useRef<string | null>(null);
 	const openView = (next: 'more' | 'dates', trigger: string) => {

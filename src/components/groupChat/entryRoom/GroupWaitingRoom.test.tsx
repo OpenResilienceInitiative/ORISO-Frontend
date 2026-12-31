@@ -1122,3 +1122,36 @@ describe('GroupWaitingRoom: deleted circle', () => {
 		}
 	);
 });
+
+// #3181: the deletion replaces an open sub-page, so its Back entry has to go.
+describe('GroupWaitingRoom: deletion while a sub-page is open', () => {
+	afterEach(() => {
+		cleanup();
+		vi.restoreAllMocks();
+	});
+
+	it('releases the history entry of the sub-page', () => {
+		const back = vi.spyOn(window.history, 'back');
+		const room = (deletionDueAt?: string) => (
+			<GroupWaitingRoom
+				topicName="Trauerbegleitung"
+				plannedStart={null}
+				welcomeText="Schön, dass Sie da sind."
+				rules={['Was hier gesagt wird, bleibt hier.']}
+				active={false}
+				onJoin={vi.fn()}
+				deletionDueAt={deletionDueAt}
+				nowMs={NOW}
+			/>
+		);
+		const { rerender } = render(room());
+		act(() => {
+			screen.getByTestId('group-entry-more').click();
+		});
+		expect(back).not.toHaveBeenCalled();
+
+		rerender(room('2026-09-20T09:00:00Z'));
+
+		expect(back).toHaveBeenCalledTimes(1);
+	});
+});

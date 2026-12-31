@@ -418,6 +418,35 @@ describe('a stalled virus scan', () => {
 		}
 	);
 
+	it('gives up on the key alone after 30 seconds', async () => {
+		let asked: () => void = () => {};
+		const keyAsked = new Promise<void>((resolve) => {
+			asked = resolve;
+		});
+		fetchMock.mockImplementation((_url: string, init?: RequestInit) => {
+			asked();
+			return new Promise<Response>((_resolve, reject) => {
+				init?.signal?.addEventListener('abort', () =>
+					reject(new DOMException('aborted', 'AbortError'))
+				);
+			});
+		});
+		const { downloadScannedEncryptedMedia } = await importModule();
+		const { file } = await makeApprovedAttachment();
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		let outcome: unknown;
+		void downloadScannedEncryptedMedia(file).then((value) => {
+			outcome = value;
+		});
+		await keyAsked;
+
+		await vi.advanceTimersByTimeAsync(29_999);
+		expect(outcome).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(outcome).toMatchObject({ verdict: 'error' });
+	});
+
 	it('waits longer than the AI path for a large file on a slow link', async () => {
 		const outcome = await stall('download_encrypted');
 

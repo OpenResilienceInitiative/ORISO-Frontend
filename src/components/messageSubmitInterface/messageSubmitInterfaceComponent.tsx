@@ -4500,7 +4500,7 @@ export const MessageSubmitInterfaceComponent = ({
 			);
 		},
 		readDirectory: () =>
-			internalMentionRoomId
+			isInternalGroup
 				? roomMemberMentionDirectory(
 						readLiveMentionRoom(),
 						getCurrentMatrixUserId()
