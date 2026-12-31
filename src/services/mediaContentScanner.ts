@@ -34,6 +34,10 @@ import {
 	decryptMatrixAttachment,
 	type MatrixEncryptedFile
 } from '../utils/matrixEncryptedAttachment';
+import {
+	deadlineSignal,
+	MEDIA_TRANSFER_TIMEOUT_MS
+} from '../utils/mediaDeadline';
 
 /**
  * `safe` carries locally decrypted bytes from a verified scanner download.
@@ -114,8 +118,14 @@ export const getScannedMediaDownloadPath = (
 	return `${base}/download/${mxc.serverName}/${mxc.mediaId}`;
 };
 
+/** A key is a few bytes; no large file is behind it. */
+const KEY_TIMEOUT_MS = 30_000;
+
 const fetchScannerPublicKey = async (base: string): Promise<string> => {
-	const response = await fetch(`${base}/public_key`, { redirect: 'error' });
+	const response = await fetch(`${base}/public_key`, {
+		redirect: 'error',
+		signal: deadlineSignal(KEY_TIMEOUT_MS)
+	});
 	if (!response.ok) {
 		throw new Error(
 			`Content scanner public key request failed: ${response.status}`
@@ -300,6 +310,38 @@ const askScanner = async (
 	};
 };
 
+/** `askScanner`, given up after the deadline or once `signal` aborts. */
+const askScannerWithDeadline = async (
+	base: string,
+	encryptedFile: MatrixEncryptedFile,
+	timeoutMs: number,
+	signal?: AbortSignal
+): Promise<ScannerAnswer> => {
+	const controller = new AbortController();
+	const stop = () => controller.abort();
+	const stopped = new Promise<ScannerAnswer>((resolve) => {
+		controller.signal.addEventListener('abort', () =>
+			resolve({ kind: 'failed', reason: 'scan-stopped' })
+		);
+	});
+	if (signal?.aborted) stop();
+	signal?.addEventListener('abort', stop);
+	const deadline = setTimeout(() => {
+		// A key request that stalled must not hold up the next attempt too.
+		publicKeyRequests.delete(base);
+		stop();
+	}, timeoutMs);
+	try {
+		return await Promise.race([
+			askScanner(base, encryptedFile, controller.signal),
+			stopped
+		]);
+	} finally {
+		clearTimeout(deadline);
+		signal?.removeEventListener('abort', stop);
+	}
+};
+
 /**
  * Ask the scanner for a file the client cannot show without it.
  *
@@ -313,7 +355,11 @@ export const downloadScannedEncryptedMedia = async (
 	if (!base) {
 		return { verdict: 'error', reason: 'no-scanner-configured' };
 	}
-	const answer = await askScanner(base, encryptedFile);
+	const answer = await askScannerWithDeadline(
+		base,
+		encryptedFile,
+		MEDIA_TRANSFER_TIMEOUT_MS
+	);
 	switch (answer.kind) {
 		case 'released':
 			return { verdict: 'safe', data: answer.data };
@@ -394,37 +440,6 @@ const fetchAiVerdict = async (
 /** Longer than the scanner route itself waits for the AI (120 s). */
 const AI_SCAN_TIMEOUT_MS = 130_000;
 
-/** `askScanner`, given up after the deadline or once `signal` aborts. */
-const askAiScanner = async (
-	base: string,
-	encryptedFile: MatrixEncryptedFile,
-	signal?: AbortSignal
-): Promise<ScannerAnswer> => {
-	const controller = new AbortController();
-	const stop = () => controller.abort();
-	const stopped = new Promise<ScannerAnswer>((resolve) => {
-		controller.signal.addEventListener('abort', () =>
-			resolve({ kind: 'failed', reason: 'scan-stopped' })
-		);
-	});
-	if (signal?.aborted) stop();
-	signal?.addEventListener('abort', stop);
-	const deadline = setTimeout(() => {
-		// A key request that stalled must not hold up the next attempt too.
-		publicKeyRequests.delete(base);
-		stop();
-	}, AI_SCAN_TIMEOUT_MS);
-	try {
-		return await Promise.race([
-			askScanner(base, encryptedFile, controller.signal),
-			stopped
-		]);
-	} finally {
-		clearTimeout(deadline);
-		signal?.removeEventListener('abort', stop);
-	}
-};
-
 /**
  * Fetch a picture through the AI image check path (#2976). Only for rooms
  * whose Träger switched the check on for the chat type; the recipient's
@@ -440,7 +455,12 @@ export const downloadAiScannedEncryptedMedia = async (
 	if (!base) {
 		return { state: 'unreachable', reason: 'no-ai-scanner-configured' };
 	}
-	const answer = await askAiScanner(base, encryptedFile, signal);
+	const answer = await askScannerWithDeadline(
+		base,
+		encryptedFile,
+		AI_SCAN_TIMEOUT_MS,
+		signal
+	);
 	if (answer.kind === 'released') {
 		return { state: 'safe', data: answer.data };
 	}

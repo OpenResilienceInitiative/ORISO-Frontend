@@ -161,3 +161,32 @@ describe('createAuthenticatedMatrixMediaObjectUrl', () => {
 		).resolves.toBe('blob:photo');
 	});
 });
+
+describe('a stalled media download', () => {
+	afterEach(() => vi.useRealTimers());
+
+	it('is given up after five minutes, not before', async () => {
+		vi.useFakeTimers();
+		// Like the browser: an abort rejects the pending request.
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				(_url: string, init: RequestInit) =>
+					new Promise((_resolve, reject) => {
+						init.signal?.addEventListener('abort', () =>
+							reject(new DOMException('Aborted', 'AbortError'))
+						);
+					})
+			)
+		);
+		let failure: unknown;
+		fetchAuthenticatedMatrixMedia('mxc://hs/media-1').catch((error) => {
+			failure = error;
+		});
+
+		await vi.advanceTimersByTimeAsync(299_000);
+		expect(failure).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(failure).toMatchObject({ name: 'AbortError' });
+	});
+});

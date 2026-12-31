@@ -30,6 +30,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { getMatrixClientService } from '../services/matrixClientRegistry';
+import { deadlineSignal } from './mediaDeadline';
 
 /** Path of the authenticated download endpoint, for tests and assertions. */
 export const MATRIX_AUTHENTICATED_MEDIA_DOWNLOAD_PATH =
@@ -102,7 +103,8 @@ export const fetchAuthenticatedMatrixMedia = async (
 	}
 
 	const response = await fetch(url, {
-		headers: { Authorization: `Bearer ${accessToken}` }
+		headers: { Authorization: `Bearer ${accessToken}` },
+		signal: deadlineSignal()
 	});
 	if (!response.ok) {
 		throw new Error(
