@@ -1,5 +1,11 @@
 import * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiImageConsentDialog } from './AiImageConsentDialog';
 import { showAiImageConsentError } from './showAiImageConsentError';
@@ -61,7 +67,9 @@ export const useAiImageConsentRequest = (scope: string, file?: File | null) => {
 	useEffect(() => {
 		cancelRef.current = cancel;
 	}, [cancel]);
-	useEffect(() => () => cancelRef.current(), [scope, file]);
+	// Layout, not passive: no answer may slip in between the new composer and
+	// this, and send what is there now.
+	useLayoutEffect(() => () => cancelRef.current(), [scope, file]);
 
 	const request = useCallback(
 		(rooms: AiImageConsentRoom[], proceed: () => void) => {
