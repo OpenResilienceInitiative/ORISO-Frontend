@@ -2059,6 +2059,15 @@
 					}
 				},
 				"accountDeleted": "This account has been deleted and is no longer available. If you would like to continue using the counselling service, you can register again at any time.",
+				"accountRestore": {
+					"offer": "Did you delete your account yourself? Until the deletion period ends, you can restore it with your password.",
+					"action": "Restore account",
+					"busy": "Restoring your account …",
+					"secondFactorRequired": "Your account is protected by a second factor. Please enter the code above and choose \"Restore account\" again.",
+					"rejected": "The account could not be restored. Possible reasons: the deletion period has ended, the account was not deleted by you, or the user name, password or code is not correct.",
+					"tooManyAttempts": "Too many attempts. Please try again later.",
+					"unavailable": "Restoring is not possible at the moment. Please try again in a few minutes."
+				},
 				"setupIncomplete": "Your account is not fully set up yet. Please use the link in your invitation email, or reset your password via “Forgot password?” to finish the setup.",
 				"unavailable": "Signing in is not possible right now. Please try again in a few minutes.",
 				"email": {

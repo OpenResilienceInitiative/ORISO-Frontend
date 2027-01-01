@@ -30,6 +30,7 @@ import {
 } from '../auth/consultantLoginBlock';
 import { appConfig } from '../../utils/appConfig';
 import { Text } from '../text/Text';
+import { AccountRestoreOffer } from './AccountRestoreOffer';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
 import { ReactComponent as LockIcon } from '../../resources/img/icons/lock.svg';
@@ -191,7 +192,22 @@ export const Login = () => {
 	);
 	const [otp, setOtp] = useState<string>('');
 	const [isOtpRequired, setIsOtpRequired] = useState<boolean>(false);
+	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
+		TWO_FACTOR_TYPES.NONE
+	);
 	const [showLoginError, setShowLoginError] = useState<string>('');
+	/* #3064: the last login was refused because the account is deleted. The
+	   person may have deleted it themselves and can then take that back. The
+	   offer belongs to the user name and password it was made for: typing
+	   another one takes it away. */
+	const [accountRestoreFor, setAccountRestoreFor] = useState<{
+		attempt: number;
+		username: string;
+		password: string;
+	} | null>(null);
+	const offerAccountRestore =
+		accountRestoreFor?.username === username &&
+		accountRestoreFor?.password === password;
 	const [showMagicLinkError, setShowMagicLinkError] = useState<string>('');
 	const [magicLinkSentToUsername, setMagicLinkSentToUsername] =
 		useState<string>('');
@@ -242,6 +258,8 @@ export const Login = () => {
 			leavingForAppRef.current = false;
 			setShowFeedback(false);
 			setIsRequestInProgress(false);
+			// The offer belonged to the attempt that just ended (#3064).
+			setAccountRestoreFor(null);
 		};
 		window.addEventListener('pageshow', restoreLogin);
 		return () => window.removeEventListener('pageshow', restoreLogin);
@@ -311,6 +329,7 @@ export const Login = () => {
 	useEffect(() => {
 		setOtp('');
 		setIsOtpRequired(false);
+		setTwoFactorType(TWO_FACTOR_TYPES.NONE);
 	}, [username]);
 
 	useEffect(() => {
@@ -319,9 +338,6 @@ export const Login = () => {
 		}
 	}, [featureToolsEnabled, gcid]);
 
-	const [twoFactorType, setTwoFactorType] = useState<TwoFactorType>(
-		TWO_FACTOR_TYPES.NONE
-	);
 	// Every e-mail challenge from a password submit mailed a code; the resend
 	// link restarts its wait for it (keyed by `id`). #1338
 	const [emailCodeChallenge, setEmailCodeChallenge] = useState<{
@@ -335,12 +351,14 @@ export const Login = () => {
 		// Typing the name is the earliest sign of a sign-in: fetch the app's
 		// code now, at the lowest priority, without running it (#2774).
 		prefetchAppChunks();
+		setAccountRestoreFor(null);
 		setUsername(event.target.value);
 		setShowMagicLinkError('');
 		setMagicLinkSentToUsername('');
 	};
 
 	const handlePasswordChange = (event) => {
+		setAccountRestoreFor(null);
 		setPassword(event.target.value);
 	};
 
@@ -590,6 +608,7 @@ export const Login = () => {
 		}
 		const isLatestAttempt = () => attempt === loginAttemptRef.current;
 		let ownsSignIn = isLatestAttempt;
+		setAccountRestoreFor(null);
 		const handleAutoLoginFailure = (
 			error: unknown
 		): LoginErrorResolution | null => {
@@ -613,6 +632,12 @@ export const Login = () => {
 
 			// Only terminal failures count; the OTP challenge is the normal
 			// second step of a login whose password was accepted.
+			setAccountRestoreFor(
+				resolution.kind === 'message' &&
+					resolution.outcome === 'account_disabled'
+					? { attempt, username, password }
+					: null
+			);
 			if (resolution.kind === 'message') {
 				recordLoginFailure({
 					outcome: resolution.outcome,
@@ -792,6 +817,20 @@ export const Login = () => {
 			return;
 		}
 		void tryLogin(otp);
+	};
+
+	/* #3064: the deletion is taken back and the login is on again. Log in
+	   without the code used for the restore: an account with a second factor
+	   is asked for a fresh one, as on any login. The code field closes until
+	   that login asks for it, so a login that fails on the way (network,
+	   server) can simply be sent again. */
+	const handleAccountRestored = () => {
+		setAccountRestoreFor(null);
+		setShowLoginError('');
+		setOtp('');
+		setIsOtpRequired(false);
+		setTwoFactorType(TWO_FACTOR_TYPES.NONE);
+		void tryLogin();
 	};
 
 	const requestNewEmailCode = (): Promise<EmailCodeResendResult> =>
@@ -1195,6 +1234,23 @@ export const Login = () => {
 								text={showLoginError}
 								type="infoSmall"
 								className="loginForm__error"
+							/>
+						)}
+						{offerAccountRestore && accountRestoreFor && (
+							<AccountRestoreOffer
+								key={accountRestoreFor.attempt}
+								isCurrent={() =>
+									accountRestoreFor.attempt ===
+									loginAttemptRef.current
+								}
+								username={username}
+								password={password}
+								otp={isOtpRequired ? otp : undefined}
+								disabled={isRequestInProgress}
+								onRestored={handleAccountRestored}
+								onSecondFactorRequired={() =>
+									setIsOtpRequired(true)
+								}
 							/>
 						)}
 						{showMagicLinkError && (

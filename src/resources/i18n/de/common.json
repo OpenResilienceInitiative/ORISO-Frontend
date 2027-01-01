@@ -2072,6 +2072,15 @@
 					}
 				},
 				"accountDeleted": "Dieser Account wurde gelöscht und steht nicht mehr zur Verfügung. Wenn Sie die Beratung weiterhin nutzen möchten, können Sie sich jederzeit neu registrieren.",
+				"accountRestore": {
+					"offer": "Haben Sie Ihr Konto selbst gelöscht? Solange die Löschfrist läuft, können Sie es mit Ihrem Passwort wiederherstellen.",
+					"action": "Konto wiederherstellen",
+					"busy": "Ihr Konto wird wiederhergestellt …",
+					"secondFactorRequired": "Ihr Konto ist mit einem zweiten Faktor geschützt. Bitte geben Sie oben den Code ein und wählen Sie erneut „Konto wiederherstellen“.",
+					"rejected": "Das Konto konnte nicht wiederhergestellt werden. Mögliche Gründe: Die Löschfrist ist abgelaufen, das Konto wurde nicht von Ihnen selbst gelöscht, oder Benutzername, Passwort oder Code stimmen nicht.",
+					"tooManyAttempts": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+					"unavailable": "Die Wiederherstellung ist derzeit nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut."
+				},
 				"setupIncomplete": "Ihr Konto ist noch nicht vollständig eingerichtet. Bitte nutzen Sie den Link aus Ihrer Einladungs-E-Mail oder setzen Sie Ihr Passwort über „Passwort vergessen?“ zurück, um die Einrichtung abzuschließen.",
 				"unavailable": "Die Anmeldung ist derzeit nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut.",
 				"email": {

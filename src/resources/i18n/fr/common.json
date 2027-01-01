@@ -2045,6 +2045,15 @@
 					}
 				},
 				"accountDeleted": "Ce compte a été supprimé et n'est plus disponible. Si vous souhaitez continuer à utiliser le service de conseil, vous pouvez vous réinscrire à tout moment.",
+				"accountRestore": {
+					"offer": "Avez-vous supprimé votre compte vous-même ? Tant que le délai de suppression court, vous pouvez le rétablir avec votre mot de passe.",
+					"action": "Rétablir le compte",
+					"busy": "Rétablissement de votre compte …",
+					"secondFactorRequired": "Votre compte est protégé par un second facteur. Veuillez saisir le code ci-dessus et choisir à nouveau « Rétablir le compte ».",
+					"rejected": "Le compte n’a pas pu être restauré. Raisons possibles : le délai de suppression est écoulé, le compte n’a pas été supprimé par vous-même, ou le nom d’utilisateur, le mot de passe ou le code est incorrect.",
+					"tooManyAttempts": "Trop de tentatives. Veuillez réessayer plus tard.",
+					"unavailable": "Le rétablissement n’est pas possible pour le moment. Veuillez réessayer dans quelques minutes."
+				},
 				"setupIncomplete": "Votre compte n'est pas encore entièrement configuré. Veuillez utiliser le lien de votre e-mail d'invitation ou réinitialiser votre mot de passe via « Mot de passe oublié ? » pour terminer la configuration.",
 				"unavailable": "La connexion n'est pas possible pour le moment. Veuillez réessayer dans quelques minutes.",
 				"unauthorized": {

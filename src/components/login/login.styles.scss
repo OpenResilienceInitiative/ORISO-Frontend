@@ -394,6 +394,25 @@ $link-hover-text-decoration: $link-text-decoration !default;
 		}
 	}
 
+	// ORISO-Frontend#3064: the offer to take an account deletion back, under
+	// the "account was deleted" message. As wide as that message.
+	&__accountRestore {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: $grid-base-two;
+		width: 280px;
+		margin-bottom: $grid-base-four;
+
+		@include breakpoint($fromLarge) {
+			width: 320px;
+		}
+
+		.loginForm__error {
+			margin-bottom: 0;
+		}
+	}
+
 	.button {
 		width: 100%;
 		max-width: 100%;
@@ -416,13 +435,20 @@ $link-hover-text-decoration: $link-text-decoration !default;
 			margin-top: $grid-base-two;
 		}
 		padding: 15px 24px;
-		background: var(--m3-primary, #a5000a);
-		border: none;
 		border-radius: 28px;
-		color: var(--m3-on-primary, #ffffff);
 		font-size: 15px;
 		font-weight: 600;
 		letter-spacing: 0.3px;
+	}
+
+	// The filled skin of the form's main button. A secondary button keeps
+	// the shared outlined states of button.styles.scss, so "Login" stays the
+	// one filled button (#3064). `:where` keeps the specificity of the rule
+	// this was split from.
+	.button__item:where(:not(.button__secondary)) {
+		background: var(--m3-primary, #a5000a);
+		border: none;
+		color: var(--m3-on-primary, #ffffff);
 		box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
 		box-shadow: 0 4px 15px
 			color-mix(in srgb, var(--m3-primary, #a5000a) 30%, transparent);
@@ -452,6 +478,12 @@ $link-hover-text-decoration: $link-text-decoration !default;
 			box-shadow: none;
 			cursor: not-allowed;
 		}
+	}
+
+	// #3064: "Restore account" keeps the size of the login button and is
+	// outlined by the shared secondary button states (see the skin above).
+	&__accountRestore .button__item {
+		margin-top: 0;
 	}
 
 	// Row that carries the "Forgot password?" link. It sits BELOW the
